@@ -1,0 +1,248 @@
+<div class="user-management-container">
+  <!-- Cabeçalho -->
+  <div class="header-section">
+    <div>
+      <h1>Gestão de Utilizadores e Perfis</h1>
+      <p class="subtitle">
+        Administre os utilizadores do sistema, ajuste permissões e controle o acesso.
+      </p>
+    </div>
+    <button id="btn-open-create-modal" class="btn btn-primary" (click)="openCreateModal()">
+      <span class="icon">+</span> Novo Utilizador
+    </button>
+  </div>
+
+  <!-- Alertas -->
+  @if (successMessage()) {
+    <div id="user-mgmt-success" class="alert alert-success">
+      <span class="alert-icon">✓</span>
+      <span class="alert-message">{{ successMessage() }}</span>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div id="user-mgmt-error" class="alert alert-danger">
+      <span class="alert-icon">⚠</span>
+      <span class="alert-message">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Tabela de Utilizadores -->
+  <div class="table-container">
+    @if (isLoading() && utilizadores().length === 0) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>A carregar utilizadores...</p>
+      </div>
+    } @else {
+      <table class="premium-table">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Email</th>
+            <th>Perfil</th>
+            <th>Data de Registo</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of utilizadores(); track u.id) {
+            <tr [class.self-row]="u.id === authService.userId()">
+              <td>
+                <div class="user-info">
+                  <span class="avatar">{{ u.nome.substring(0, 2) | uppercase }}</span>
+                  <div class="name-details">
+                    <span class="user-name">{{ u.nome }}</span>
+                    @if (u.id === authService.userId()) {
+                      <span class="badge self-badge">Você</span>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="user-email">{{ u.email }}</span>
+              </td>
+              <td>
+                <div class="role-editor">
+                  <select
+                    class="role-select"
+                    [value]="u.role"
+                    (change)="u.role = $any($event.target).value"
+                    [disabled]="u.email === 'admin@estatisticasprobabilidades.com'"
+                  >
+                    <option value="USER">USER</option>
+                    <option value="ADMIN">ADMIN</option>
+                  </select>
+                  <button
+                    class="btn btn-secondary btn-save-role"
+                    [disabled]="u.email === 'admin@estatisticasprobabilidades.com'"
+                    (click)="onSaveRole(u)"
+                  >
+                    Guardar
+                  </button>
+                </div>
+              </td>
+              <td>{{ u.criado_em | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <button
+                  class="btn btn-danger btn-delete"
+                  [disabled]="u.email === 'admin@estatisticasprobabilidades.com'"
+                  (click)="openDeleteModal(u)"
+                  title="Eliminar Utilizador"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty-state">Nenhum utilizador encontrado.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <!-- Modal de Criação -->
+  @if (isCreateModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Registar Novo Utilizador</h3>
+          <button class="btn-close" (click)="closeCreateModal()">&times;</button>
+        </div>
+
+        <form (ngSubmit)="onCreateSubmit()" #createForm="ngForm" class="modal-form">
+          <div class="form-group">
+            <label for="create-nome">Nome Completo</label>
+            <input
+              type="text"
+              id="create-nome"
+              name="createNome"
+              [(ngModel)]="createNome"
+              required
+              placeholder="Ex: João Silva"
+              class="form-control"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="create-email">E-mail</label>
+            <input
+              type="email"
+              id="create-email"
+              name="createEmail"
+              [(ngModel)]="createEmail"
+              required
+              placeholder="Ex: joao@dominio.com"
+              class="form-control"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="create-password">Palavra-passe</label>
+            <input
+              type="password"
+              id="create-password"
+              name="createPassword"
+              [(ngModel)]="createPassword"
+              required
+              placeholder="No mínimo 8 caracteres"
+              class="form-control"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="create-role">Perfil de Acesso</label>
+            <select
+              id="create-role"
+              name="createRole"
+              [(ngModel)]="createRole"
+              class="form-control"
+            >
+              <option value="USER">USER</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeCreateModal()">
+              Cancelar
+            </button>
+            <button
+              id="btn-create-submit"
+              type="submit"
+              [disabled]="createForm.invalid"
+              class="btn btn-primary"
+            >
+              Criar Utilizador
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Confirmação de Eliminação -->
+  @if (isDeleteModalOpen()) {
+    <div class="modal-overlay" id="delete-confirm-modal">
+      <div class="modal-card modal-confirm">
+        <div class="modal-header">
+          <h3>Confirmar Eliminação</h3>
+          <button class="btn-close" (click)="closeDeleteModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <p>
+            Tem a certeza que deseja eliminar o utilizador
+            <strong>{{ userToDelete()?.nome }}</strong> ({{ userToDelete()?.email }})?
+          </p>
+          <p class="warning-text">
+            Esta ação é irreversível e removerá permanentemente o acesso deste utilizador ao
+            sistema.
+          </p>
+
+          <div class="form-group" style="margin-top: 1.5rem">
+            <label
+              for="delete-confirm-password"
+              style="
+                font-weight: 600;
+                font-size: 0.9rem;
+                color: #4e342e;
+                display: block;
+                margin-bottom: 0.5rem;
+              "
+            >
+              Introduza a sua password para confirmar:
+            </label>
+            <input
+              type="password"
+              id="delete-confirm-password"
+              name="deleteConfirmPassword"
+              [(ngModel)]="deleteConfirmPassword"
+              required
+              placeholder="A sua palavra-passe"
+              class="form-control"
+            />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDeleteModal()">
+            Cancelar
+          </button>
+          <button
+            id="btn-confirm-delete"
+            type="button"
+            class="btn btn-danger"
+            [disabled]="!deleteConfirmPassword"
+            (click)="onConfirmDelete()"
+          >
+            Confirmar e Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

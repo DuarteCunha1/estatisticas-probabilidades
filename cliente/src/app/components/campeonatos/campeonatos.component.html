@@ -1,0 +1,236 @@
+<div class="user-management-container">
+  <!-- Cabeçalho -->
+  <div class="header-section">
+    <div>
+      <h1>Gestão de Campeonatos</h1>
+      <p class="subtitle">
+        Administre os campeonatos e respetivas associações geográficas a países.
+      </p>
+    </div>
+    <button id="btn-open-create-modal" class="btn btn-primary" (click)="openCreateModal()">
+      <span class="icon">+</span> Novo Campeonato
+    </button>
+  </div>
+
+  <!-- Alertas de nível de página -->
+  @if (successMessage()) {
+    <div id="campeonatos-success" class="alert alert-success">
+      <span class="alert-icon">✓</span>
+      <span class="alert-message">{{ successMessage() }}</span>
+    </div>
+  }
+
+  @if (errorMessage() && !isCreateModalOpen() && !isEditModalOpen() && !isDeleteModalOpen()) {
+    <div id="campeonatos-error" class="alert alert-danger">
+      <span class="alert-icon">⚠</span>
+      <span class="alert-message">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Tabela de Campeonatos -->
+  <div class="table-container">
+    @if (isLoading() && campeonatos().length === 0) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>A carregar campeonatos...</p>
+      </div>
+    } @else {
+      <table class="premium-table">
+        <thead>
+          <tr>
+            <th class="th-paises">País</th>
+            <th class="th-paises">Campeonato</th>
+            <th class="th-actions">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of campeonatos(); track c.id) {
+            <tr>
+              <td>
+                <span class="badge badge-pais">{{ c.pais?.pais || 'Sem País' }}</span>
+              </td>
+              <td>
+                <span class="badge">{{ c.campeonato }}</span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  <button class="btn btn-secondary btn-edit" (click)="openEditModal(c)">
+                    Editar
+                  </button>
+                  <button class="btn btn-danger btn-delete" (click)="openDeleteModal(c)">
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3" class="empty-state">Nenhum campeonato registado no sistema.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <!-- Modal de Criação -->
+  @if (isCreateModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Registar Novo Campeonato</h3>
+          <button class="btn-close" (click)="closeCreateModal()">&times;</button>
+        </div>
+
+        <form (ngSubmit)="onCreateSubmit()" #createForm="ngForm" class="modal-form">
+          <p class="subtitle" style="margin-bottom: 0.5rem">
+            Insira o nome do campeonato e selecione o país correspondente.
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-bottom: 0.5rem">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="createPaisId">País Associado</label>
+            <select
+              id="createPaisId"
+              name="createPaisId"
+              [(ngModel)]="createPaisId"
+              required
+              class="form-control"
+            >
+              <option [ngValue]="null" disabled selected>-- Selecione um País --</option>
+              @for (pais of paisesDisponiveis(); track pais.id) {
+                <option [ngValue]="pais.id">{{ pais.pais }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="createCampeonatoStr">Nome do Campeonato</label>
+            <input
+              id="createCampeonatoStr"
+              type="text"
+              name="createCampeonatoStr"
+              [(ngModel)]="createCampeonatoStr"
+              required
+              placeholder="Ex: Segunda Liga"
+              class="form-control"
+            />
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeCreateModal()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary">Guardar Campeonato</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Edição -->
+  @if (isEditModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Editar Campeonato #{{ campeonatoToEdit()?.id }}</h3>
+          <button class="btn-close" (click)="closeEditModal()">&times;</button>
+        </div>
+
+        <form (ngSubmit)="onEditSubmit()" #editForm="ngForm" class="modal-form">
+          <p class="subtitle" style="margin-bottom: 0.5rem">
+            Altere o nome do campeonato ou a sua associação de país.
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-bottom: 0.5rem">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="editCampeonatoStr">Nome do Campeonato</label>
+            <input
+              id="editCampeonatoStr"
+              type="text"
+              name="editCampeonatoStr"
+              [(ngModel)]="editCampeonatoStr"
+              required
+              placeholder="Ex: Segunda Liga"
+              class="form-control"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="editPaisId">País Associado</label>
+            <select
+              id="editPaisId"
+              name="editPaisId"
+              [(ngModel)]="editPaisId"
+              required
+              class="form-control"
+            >
+              <option [ngValue]="null" disabled>-- Selecione um País --</option>
+              @for (pais of paisesDisponiveis(); track pais.id) {
+                <option [ngValue]="pais.id">{{ pais.pais }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeEditModal()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary">Atualizar Campeonato</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Confirmação de Eliminação -->
+  @if (isDeleteModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card modal-confirm">
+        <div class="modal-header">
+          <h3>Confirmar Eliminação</h3>
+          <button class="btn-close" (click)="closeDeleteModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <p>
+            Tem a certeza de que deseja eliminar o campeonato
+            <strong>{{ campeonatoToDelete()?.campeonato }}</strong
+            >?
+          </p>
+          <p class="warning-text">
+            Atenção: Não é possível apagar campeonatos que tenham equipas ou jogos associados.
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-top: 1rem; margin-bottom: 0">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDeleteModal()">
+            Cancelar
+          </button>
+          <button type="button" class="btn btn-danger" (click)="onConfirmDelete()">
+            Confirmar e Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

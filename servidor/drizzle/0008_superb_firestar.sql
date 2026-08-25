@@ -1,0 +1,3 @@
+ALTER TABLE "campeonatos" DROP CONSTRAINT "campeonatos_campeonato_pais_id_unique";--> statement-breakpoint
+ALTER TABLE "campeonatos" ADD CONSTRAINT "campeonato_pais_unique" UNIQUE("campeonato","pais_id");--> statement-breakpoint
+ALTER TABLE "campeonatos" ADD CONSTRAINT "campeonato_format_check" CHECK ("campeonatos"."campeonato" = lower(trim("campeonatos"."campeonato")) AND "campeonatos"."campeonato" ~ '^[a-zà-ÿ]+( [a-zà-ÿ]+)*$');

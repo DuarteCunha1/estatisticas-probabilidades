@@ -1,0 +1,1 @@
+ALTER TABLE "jogos" ADD CONSTRAINT "data_formato_check" CHECK ("jogos"."data_jogo"::text ~ '^d{4}-d{2}-d{2}$');

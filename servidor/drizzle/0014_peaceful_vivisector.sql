@@ -1,0 +1,1 @@
+ALTER TABLE "jogos" DROP CONSTRAINT "data_formato_check";

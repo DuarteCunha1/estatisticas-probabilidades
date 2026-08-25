@@ -1,0 +1,202 @@
+<div class="user-management-container">
+  <!-- Cabeçalho -->
+  <div class="header-section">
+    <div>
+      <h1>Gestão de Épocas Desportivas</h1>
+      <p class="subtitle">Administre as épocas desportivas registadas no sistema.</p>
+    </div>
+    <button id="btn-open-create-modal" class="btn btn-primary" (click)="openCreateModal()">
+      <span class="icon">+</span> Nova Época
+    </button>
+  </div>
+
+  <!-- Alertas de nível de página -->
+  @if (successMessage()) {
+    <div id="epocas-success" class="alert alert-success">
+      <span class="alert-icon">✓</span>
+      <span class="alert-message">{{ successMessage() }}</span>
+    </div>
+  }
+
+  @if (errorMessage() && !isCreateModalOpen() && !isEditModalOpen() && !isDeleteModalOpen()) {
+    <div id="epocas-error" class="alert alert-danger">
+      <span class="alert-icon">⚠</span>
+      <span class="alert-message">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Tabela de Épocas -->
+  <div class="table-container">
+    @if (isLoading() && epocas().length === 0) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>A carregar épocas...</p>
+      </div>
+    } @else {
+      <table class="premium-table">
+        <thead>
+          <tr>
+            <th class="th-epocas">Épocas</th>
+            <th class="th-actions">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (epoca of epocas(); track epoca.id) {
+            <tr>
+              <td>
+                <span class="badge">{{ epoca.epoca }}</span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  <button class="btn btn-secondary btn-edit" (click)="openEditModal(epoca)">
+                    Editar
+                  </button>
+                  <button class="btn btn-danger btn-delete" (click)="openDeleteModal(epoca)">
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="2" class="empty-state">Nenhuma época registada no sistema.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <!-- Modal de Criação -->
+  @if (isCreateModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Registar Nova Época</h3>
+          <button class="btn-close" (click)="closeCreateModal()">&times;</button>
+        </div>
+
+        <form (ngSubmit)="onCreateSubmit()" #createForm="ngForm" class="modal-form">
+          <p class="subtitle" style="margin-bottom: 0.5rem">
+            Insira a época no formato <strong>YYYY/YYYY</strong> (ex: 2024/2025 ou 2024/2024).
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-bottom: 0.5rem">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="createEpocaStr">Época Desportiva</label>
+            <input
+              id="createEpocaStr"
+              type="text"
+              name="createEpocaStr"
+              [(ngModel)]="createEpocaStr"
+              required
+              placeholder="Ex: 2024/2025"
+              class="form-control"
+            />
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeCreateModal()">
+              Cancelar
+            </button>
+            <button type="submit" [disabled]="createForm.invalid" class="btn btn-primary">
+              Guardar Época
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Edição -->
+  @if (isEditModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Editar Época #{{ epocaToEdit()?.id }}</h3>
+          <button class="btn-close" (click)="closeEditModal()">&times;</button>
+        </div>
+
+        <form (ngSubmit)="onEditSubmit()" #editForm="ngForm" class="modal-form">
+          <p class="subtitle" style="margin-bottom: 0.5rem">
+            Altere o valor da época no formato <strong>YYYY/YYYY</strong>.
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-bottom: 0.5rem">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="editEpocaStr">Época Desportiva</label>
+            <input
+              id="editEpocaStr"
+              type="text"
+              name="editEpocaStr"
+              [(ngModel)]="editEpocaStr"
+              required
+              placeholder="Ex: 2024/2025"
+              class="form-control"
+            />
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeEditModal()">
+              Cancelar
+            </button>
+            <button type="submit" [disabled]="editForm.invalid" class="btn btn-primary">
+              Atualizar Época
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Confirmação de Eliminação -->
+  @if (isDeleteModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card modal-confirm">
+        <div class="modal-header">
+          <h3>Confirmar Eliminação</h3>
+          <button class="btn-close" (click)="closeDeleteModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <p>
+            Tem a certeza de que deseja eliminar a época
+            <strong>{{ epocaToDelete()?.epoca }}</strong
+            >?
+          </p>
+          <p class="warning-text">
+            Atenção: Não é possível apagar épocas que tenham jogos associados.
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-top: 1rem; margin-bottom: 0">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDeleteModal()">
+            Cancelar
+          </button>
+          <button type="button" class="btn btn-danger" (click)="onConfirmDelete()">
+            Confirmar e Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

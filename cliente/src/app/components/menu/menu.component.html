@@ -1,0 +1,21 @@
+<nav class="menu">
+  <button class="menu-toggle" (click)="toggleMenu()">&#9776;</button>
+  <ul [class.active]="isMenuOpen">
+    <li><a routerLink="/inicio">Início</a></li>
+
+    <ng-container *appHasRole="'ADMIN'">
+      <li><a routerLink="/utilizadores">Utilizadores</a></li>
+      <li><a routerLink="/epocas">Épocas</a></li>
+      <li><a routerLink="/paises">Países</a></li>
+      <li><a routerLink="/campeonatos">Campeonatos</a></li>
+      <li><a routerLink="/equipas">Equipas</a></li>
+      <li><a routerLink="/jogos">Jogos</a></li>
+    </ng-container>
+
+    @if (authService.userRole() === 'ADMIN' || authService.userRole() === 'USER') {
+      <li><a routerLink="/probabilidades">Probabilidades</a></li>
+    }
+
+    <li><a routerLink="/acerca">Acerca</a></li>
+  </ul>
+</nav>

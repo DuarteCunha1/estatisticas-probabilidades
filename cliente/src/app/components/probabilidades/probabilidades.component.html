@@ -1,0 +1,820 @@
+<div class="user-management-container" id="probabilidades-page">
+  <!-- Cabeçalho -->
+  <div class="header-section">
+    <div>
+      <h1>Análise de Jogo & Probabilidades</h1>
+      <p class="subtitle">
+        Selecione a Época, País, Campeonato e as Equipas do confronto para consultar estatísticas e
+        probabilidades detalhadas.
+      </p>
+    </div>
+  </div>
+
+  <!-- Alertas de Erro -->
+  @if (errorMessage()) {
+    <div class="alert alert-danger">
+      <span class="alert-icon">⚠</span>
+      <span class="alert-message">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  @if (temErroEquipasIguais()) {
+    <div class="alert alert-danger" id="alerta-equipas-iguais">
+      <span class="alert-icon">⚠</span>
+      <span class="alert-message">A equipa da casa não pode ser a mesma que a equipa de fora.</span>
+    </div>
+  }
+
+  <!-- Formulário de Filtros Sequenciais (Cascata: Época -> País -> Campeonato -> Casa -> Fora) -->
+  <div class="filter-card">
+    <div class="filter-group">
+      <label for="filtroEpoca">1. Época <span class="req">*</span></label>
+      <select
+        id="filtroEpoca"
+        [ngModel]="selectedEpocaId()"
+        (ngModelChange)="onEpocaChange($event)"
+        class="form-control"
+      >
+        <option [ngValue]="null">-- Selecionar Época --</option>
+        @for (ep of epocasDisponiveis(); track ep.id) {
+          <option [value]="ep.id">{{ ep.epoca }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filtroPais">2. País <span class="req">*</span></label>
+      <select
+        id="filtroPais"
+        [ngModel]="selectedPaisId()"
+        (ngModelChange)="onPaisChange($event)"
+        class="form-control"
+        [disabled]="isPaisDisabled()"
+        [attr.disabled]="isPaisDisabled() ? '' : null"
+      >
+        <option [ngValue]="null">-- Selecionar País --</option>
+        @for (p of paisesDisponiveis(); track p.id) {
+          <option [value]="p.id">{{ p.pais | titlecase }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filtroCampeonato">3. Campeonato <span class="req">*</span></label>
+      <select
+        id="filtroCampeonato"
+        [ngModel]="selectedCampeonatoId()"
+        (ngModelChange)="onCampeonatoChange($event)"
+        class="form-control"
+        [disabled]="isCampDisabled()"
+        [attr.disabled]="isCampDisabled() ? '' : null"
+      >
+        <option [ngValue]="null">-- Selecionar Campeonato --</option>
+        @for (c of campeonatosFiltrados(); track c.id) {
+          <option [value]="c.id">{{ c.campeonato | titlecase }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filtroEquipaCasa">4. Equipa Casa <span class="req">*</span></label>
+      <select
+        id="filtroEquipaCasa"
+        [ngModel]="selectedEquipaCasaId()"
+        (ngModelChange)="onEquipaCasaChange($event)"
+        class="form-control"
+        [disabled]="isEquipaCasaDisabled()"
+        [attr.disabled]="isEquipaCasaDisabled() ? '' : null"
+      >
+        <option [ngValue]="null">-- Selecionar Equipa Casa --</option>
+        @for (eq of equipasFiltradas(); track eq.id) {
+          <option [value]="eq.id">{{ eq.equipa | titlecase }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filtroEquipaFora">5. Equipa Fora <span class="req">*</span></label>
+      <select
+        id="filtroEquipaFora"
+        [ngModel]="selectedEquipaForaId()"
+        (ngModelChange)="onEquipaForaChange($event)"
+        class="form-control"
+        [disabled]="isEquipaForaDisabled()"
+        [attr.disabled]="isEquipaForaDisabled() ? '' : null"
+      >
+        <option [ngValue]="null">-- Selecionar Equipa Fora --</option>
+        @for (eq of equipasForaDisponiveis(); track eq.id) {
+          <option [value]="eq.id">{{ eq.equipa | titlecase }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="actions-row">
+    <button
+      id="btn-analisar"
+      class="btn btn-primary btn-large"
+      [disabled]="!formularioValido() || isAnalyzing()"
+      [attr.disabled]="!formularioValido() || isAnalyzing() ? '' : null"
+      (click)="onSubmeterAnalise()"
+    >
+      <span class="icon">📊</span>
+      {{ isAnalyzing() ? 'A calcular estatísticas...' : 'Analisar Confronto' }}
+    </button>
+  </div>
+
+  @if (mensagemAnalise()) {
+    <div class="alert alert-success mt-4">
+      <span class="alert-icon">✓</span>
+      <span class="alert-message">{{ mensagemAnalise() }}</span>
+    </div>
+  }
+
+  <!-- US 2.4: Tabela de Comparação Integrada (Probabilidades vs. Realidade Histórica) -->
+  @if (dadosMercado()) {
+    <div class="comparison-section mt-5" id="seccao-comparacao-us24">
+      <div class="matrix-header">
+        <h2 class="section-title">⚖️ Comparação de Probabilidades vs. Realidade Histórica</h2>
+        <div class="periodo-selector">
+          <button
+            id="btn-comp-tr"
+            class="btn-tab"
+            [class.active]="selectedComparacaoPeriodo() === 'TR'"
+            (click)="setComparacaoPeriodo('TR')"
+          >
+            Tempo Regulamentar (TR)
+          </button>
+          <button
+            id="btn-comp-int"
+            class="btn-tab"
+            [class.active]="selectedComparacaoPeriodo() === 'INT'"
+            (click)="setComparacaoPeriodo('INT')"
+          >
+            Intervalo (INT)
+          </button>
+          <button
+            id="btn-comp-2p"
+            class="btn-tab"
+            [class.active]="selectedComparacaoPeriodo() === '2P'"
+            (click)="setComparacaoPeriodo('2P')"
+          >
+            2ª Parte (2P)
+          </button>
+        </div>
+      </div>
+
+      <div class="card comparison-card mt-3">
+        <div class="card-header">
+          <h3>
+            🎯 Comparação do Mercado - {{ selectedComparacaoPeriodo() }} ({{ nomeEquipaCasa() }} em
+            Casa vs {{ nomeEquipaFora() }} Fora)
+          </h3>
+        </div>
+        <div class="card-body p-0 table-responsive">
+          <table class="table-comparacao" id="tabela-comparacao-mercado">
+            <thead>
+              <tr>
+                <th class="text-left">Mercado / Desfecho</th>
+                <th class="text-center highlight-modelo">Probabilidade Modelo (%)</th>
+                <th class="text-center highlight-casa">{{ nomeEquipaCasa() }} (%)</th>
+                <th class="text-center highlight-fora">{{ nomeEquipaFora() }} (%)</th>
+                <th class="text-center">Discrepância KL (DKL &gt; 0.03)</th>
+                <th class="text-center highlight-modelo">Odd Modelo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Seção 1X2 -->
+              <tr class="table-group-header">
+                <td colspan="4"><strong>⚽ Mercado 1X2 (Resultado do Período)</strong></td>
+                <td class="text-center">
+                  @if (temDiscrepanciaDkl1X2()) {
+                    <span class="badge-discrepancia" title="Divergência de Kullback-Leibler D_KL > 0.03 entre Modelo e Histórico">
+                      ⚡ DKL {{ formatDkl(getDkl1X2Atual()) }}
+                    </span>
+                  } @else {
+                    <span class="badge-normal">✓ Alinhado (DKL {{ formatDkl(getDkl1X2Atual()) }})</span>
+                  }
+                </td>
+                <td></td>
+              </tr>
+
+              <tr [class.row-discrepante]="temDiscrepanciaDkl1X2()">
+                <td>Vitória Casa (1)</td>
+                <td class="text-center highlight-modelo">
+                  {{ formatPct(getBlocoModelo()?.mercado1X2?.vitoria_casa?.pct) }}%
+                </td>
+                <td class="text-center highlight-casa">
+                  {{ formatPct(getBlocoCasa()?.mercado1X2?.vitoria_casa?.pct) }}%
+                </td>
+                <td class="text-center highlight-fora">
+                  {{ formatPct(getBlocoFora()?.mercado1X2?.vitoria_fora?.pct) }}%
+                </td>
+                <td class="text-center text-muted">—</td>
+                <td class="text-center highlight-modelo font-weight-bold">
+                  {{ calcularOdd(getBlocoModelo()?.mercado1X2?.vitoria_casa?.pct) }}
+                </td>
+              </tr>
+
+              <tr [class.row-discrepante]="temDiscrepanciaDkl1X2()">
+                <td>Empate (X)</td>
+                <td class="text-center highlight-modelo">
+                  {{ formatPct(getBlocoModelo()?.mercado1X2?.empate?.pct) }}%
+                </td>
+                <td class="text-center highlight-casa">
+                  {{ formatPct(getBlocoCasa()?.mercado1X2?.empate?.pct) }}%
+                </td>
+                <td class="text-center highlight-fora">
+                  {{ formatPct(getBlocoFora()?.mercado1X2?.empate?.pct) }}%
+                </td>
+                <td class="text-center text-muted">—</td>
+                <td class="text-center highlight-modelo font-weight-bold">
+                  {{ calcularOdd(getBlocoModelo()?.mercado1X2?.empate?.pct) }}
+                </td>
+              </tr>
+
+              <tr [class.row-discrepante]="temDiscrepanciaDkl1X2()">
+                <td>Vitória Fora (2)</td>
+                <td class="text-center highlight-modelo">
+                  {{ formatPct(getBlocoModelo()?.mercado1X2?.vitoria_fora?.pct) }}%
+                </td>
+                <td class="text-center highlight-casa">
+                  {{ formatPct(getBlocoCasa()?.mercado1X2?.vitoria_fora?.pct) }}%
+                </td>
+                <td class="text-center highlight-fora">
+                  {{ formatPct(getBlocoFora()?.mercado1X2?.vitoria_casa?.pct) }}%
+                </td>
+                <td class="text-center text-muted">—</td>
+                <td class="text-center highlight-modelo font-weight-bold">
+                  {{ calcularOdd(getBlocoModelo()?.mercado1X2?.vitoria_fora?.pct) }}
+                </td>
+              </tr>
+
+              <!-- Secção Over/Under -->
+              <tr class="table-group-header">
+                <td colspan="6"><strong>🔥 Mercado Over / Under (Total de Golos)</strong></td>
+              </tr>
+              <tr>
+                <td>Over 0.5 Golos</td>
+                <td class="text-center highlight-modelo">
+                  {{ formatPct(getBlocoModelo()?.underOver?.o05?.pct) }}%
+                </td>
+                <td class="text-center highlight-casa">
+                  {{ formatPct(getBlocoCasa()?.underOver?.o05?.pct) }}%
+                </td>
+                <td class="text-center highlight-fora">
+                  {{ formatPct(getBlocoFora()?.underOver?.o05?.pct) }}%
+                </td>
+                <td class="text-center">
+                  @if (
+                    hasDiscrepancia(
+                      getBlocoModelo()?.underOver?.o05?.pct,
+                      getBlocoCasa()?.underOver?.o05?.pct
+                    ) ||
+                    hasDiscrepancia(
+                      getBlocoModelo()?.underOver?.o05?.pct,
+                      getBlocoFora()?.underOver?.o05?.pct
+                    )
+                  ) {
+                    <span class="badge-discrepancia"
+                      >⚡ DKL
+                      {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.underOver?.o05?.pct,
+                          getBlocoCasa()?.underOver?.o05?.pct,
+                          getBlocoFora()?.underOver?.o05?.pct
+                        )
+                      }}</span
+                    >
+                  } @else {
+                    <span class="badge-normal">✓ Alinhado {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.underOver?.o05?.pct,
+                          getBlocoCasa()?.underOver?.o05?.pct,
+                          getBlocoFora()?.underOver?.o05?.pct
+                        )
+                      }}</span>
+                  }
+                </td>
+                <td class="text-center highlight-modelo font-weight-bold">
+                  {{ calcularOdd(getBlocoModelo()?.underOver?.u05?.pct) }}
+                  / {{ calcularOdd(getBlocoModelo()?.underOver?.o05?.pct) }}
+                </td>
+              </tr>
+              <tr>
+                <td>Over 1.5 Golos</td>
+                <td class="text-center highlight-modelo">
+                  {{ formatPct(getBlocoModelo()?.underOver?.o15?.pct) }}%
+                </td>
+                <td class="text-center highlight-casa">
+                  {{ formatPct(getBlocoCasa()?.underOver?.o15?.pct) }}%
+                </td>
+                <td class="text-center highlight-fora">
+                  {{ formatPct(getBlocoFora()?.underOver?.o15?.pct) }}%
+                </td>
+                <td class="text-center">
+                  @if (
+                    hasDiscrepancia(
+                      getBlocoModelo()?.underOver?.o15?.pct,
+                      getBlocoCasa()?.underOver?.o15?.pct
+                    ) ||
+                    hasDiscrepancia(
+                      getBlocoModelo()?.underOver?.o15?.pct,
+                      getBlocoFora()?.underOver?.o15?.pct
+                    )
+                  ) {
+                    <span class="badge-discrepancia"
+                      >⚡ DKL
+                      {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.underOver?.o15?.pct,
+                          getBlocoCasa()?.underOver?.o15?.pct,
+                          getBlocoFora()?.underOver?.o15?.pct
+                        )
+                      }}</span
+                    >
+                  } @else {
+                    <span class="badge-normal">✓ Alinhado {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.underOver?.o15?.pct,
+                          getBlocoCasa()?.underOver?.o15?.pct,
+                          getBlocoFora()?.underOver?.o15?.pct
+                        )
+                      }}</span>
+                  }
+                </td>
+                <td class="text-center highlight-modelo font-weight-bold">
+                  {{ calcularOdd(getBlocoModelo()?.underOver?.u15?.pct) }}
+                  / {{ calcularOdd(getBlocoModelo()?.underOver?.o15?.pct) }}
+                </td>
+              </tr>
+              <tr>
+                <td>Over 2.5 Golos</td>
+                <td class="text-center highlight-modelo">
+                  {{ formatPct(getBlocoModelo()?.underOver?.o25?.pct) }}%
+                </td>
+                <td class="text-center highlight-casa">
+                  {{ formatPct(getBlocoCasa()?.underOver?.o25?.pct) }}%
+                </td>
+                <td class="text-center highlight-fora">
+                  {{ formatPct(getBlocoFora()?.underOver?.o25?.pct) }}%
+                </td>
+                <td class="text-center">
+                  @if (
+                    hasDiscrepancia(
+                      getBlocoModelo()?.underOver?.o25?.pct,
+                      getBlocoCasa()?.underOver?.o25?.pct
+                    ) ||
+                    hasDiscrepancia(
+                      getBlocoModelo()?.underOver?.o25?.pct,
+                      getBlocoFora()?.underOver?.o25?.pct
+                    )
+                  ) {
+                    <span class="badge-discrepancia"
+                      >⚡ DKL
+                      {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.underOver?.o25?.pct,
+                          getBlocoCasa()?.underOver?.o25?.pct,
+                          getBlocoFora()?.underOver?.o25?.pct
+                        )
+                      }}</span
+                    >
+                  } @else {
+                    <span class="badge-normal">✓ Alinhado {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.underOver?.o25?.pct,
+                          getBlocoCasa()?.underOver?.o25?.pct,
+                          getBlocoFora()?.underOver?.o25?.pct
+                        )
+                      }}</span>
+                  }
+                </td>
+                <td class="text-center highlight-modelo font-weight-bold">
+                  {{ calcularOdd(getBlocoModelo()?.underOver?.u25?.pct) }}
+                  / {{ calcularOdd(getBlocoModelo()?.underOver?.o25?.pct) }}
+                </td>
+              </tr>
+              <tr>
+                <td>Over 3.5 Golos</td>
+                <td class="text-center highlight-modelo">
+                  {{ formatPct(getBlocoModelo()?.underOver?.o35?.pct) }}%
+                </td>
+                <td class="text-center highlight-casa">
+                  {{ formatPct(getBlocoCasa()?.underOver?.o35?.pct) }}%
+                </td>
+                <td class="text-center highlight-fora">
+                  {{ formatPct(getBlocoFora()?.underOver?.o35?.pct) }}%
+                </td>
+                <td class="text-center">
+                  @if (
+                    hasDiscrepancia(
+                      getBlocoModelo()?.underOver?.o35?.pct,
+                      getBlocoCasa()?.underOver?.o35?.pct
+                    ) ||
+                    hasDiscrepancia(
+                      getBlocoModelo()?.underOver?.o35?.pct,
+                      getBlocoFora()?.underOver?.o35?.pct
+                    )
+                  ) {
+                    <span class="badge-discrepancia"
+                      >⚡ DKL
+                      {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.underOver?.o35?.pct,
+                          getBlocoCasa()?.underOver?.o35?.pct,
+                          getBlocoFora()?.underOver?.o35?.pct
+                        )
+                      }}</span
+                    >
+                  } @else {
+                    <span class="badge-normal">✓ Alinhado {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.underOver?.o35?.pct,
+                          getBlocoCasa()?.underOver?.o35?.pct,
+                          getBlocoFora()?.underOver?.o35?.pct
+                        )
+                      }}</span>
+                  }
+                </td>
+                <td class="text-center highlight-modelo font-weight-bold">
+                  {{ calcularOdd(getBlocoModelo()?.underOver?.u35?.pct) }}
+                  / {{ calcularOdd(getBlocoModelo()?.underOver?.o35?.pct) }}
+                </td>
+              </tr>
+              <tr>
+                <td>Over 4.5 Golos</td>
+                <td class="text-center highlight-modelo">
+                  {{ formatPct(getBlocoModelo()?.underOver?.o45?.pct) }}%
+                </td>
+                <td class="text-center highlight-casa">
+                  {{ formatPct(getBlocoCasa()?.underOver?.o45?.pct) }}%
+                </td>
+                <td class="text-center highlight-fora">
+                  {{ formatPct(getBlocoFora()?.underOver?.o45?.pct) }}%
+                </td>
+                <td class="text-center">
+                  @if (
+                    hasDiscrepancia(
+                      getBlocoModelo()?.underOver?.o45?.pct,
+                      getBlocoCasa()?.underOver?.o45?.pct
+                    ) ||
+                    hasDiscrepancia(
+                      getBlocoModelo()?.underOver?.o45?.pct,
+                      getBlocoFora()?.underOver?.o45?.pct
+                    )
+                  ) {
+                    <span class="badge-discrepancia"
+                      >⚡ DKL
+                      {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.underOver?.o45?.pct,
+                          getBlocoCasa()?.underOver?.o45?.pct,
+                          getBlocoFora()?.underOver?.o45?.pct
+                        )
+                      }}</span
+                    >
+                  } @else {
+                    <span class="badge-normal">✓ Alinhado {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.underOver?.o45?.pct,
+                          getBlocoCasa()?.underOver?.o45?.pct,
+                          getBlocoFora()?.underOver?.o45?.pct
+                        )
+                      }}</span>
+                  }
+                </td>
+                <td class="text-center highlight-modelo font-weight-bold">
+                  {{ calcularOdd(getBlocoModelo()?.underOver?.u45?.pct) }}
+                  / {{ calcularOdd(getBlocoModelo()?.underOver?.o45?.pct) }}
+                </td>
+              </tr>
+
+              <!-- Seção Ambas Marcam -->
+              <tr class="table-group-header">
+                <td colspan="6"><strong>🤝 Mercado Ambas Marcam (BTTS)</strong></td>
+              </tr>
+              <tr>
+                <td>Ambas Marcam (Sim)</td>
+                <td class="text-center highlight-modelo">
+                  {{ formatPct(getBlocoModelo()?.ambasMarcam?.sim?.pct) }}%
+                </td>
+                <td class="text-center highlight-casa">
+                  {{ formatPct(getBlocoCasa()?.ambasMarcam?.sim?.pct) }}%
+                </td>
+                <td class="text-center highlight-fora">
+                  {{ formatPct(getBlocoFora()?.ambasMarcam?.sim?.pct) }}%
+                </td>
+                <td class="text-center">
+                  @if (
+                    hasDiscrepancia(
+                      getBlocoModelo()?.ambasMarcam?.sim?.pct,
+                      getBlocoCasa()?.ambasMarcam?.sim?.pct
+                    ) ||
+                    hasDiscrepancia(
+                      getBlocoModelo()?.ambasMarcam?.sim?.pct,
+                      getBlocoFora()?.ambasMarcam?.sim?.pct
+                    )
+                  ) {
+                    <span class="badge-discrepancia"
+                      >⚡ DKL
+                      {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.ambasMarcam?.sim?.pct,
+                          getBlocoCasa()?.ambasMarcam?.sim?.pct,
+                          getBlocoFora()?.ambasMarcam?.sim?.pct
+                        )
+                      }}</span
+                    >
+                  } @else {
+                    <span class="badge-normal">✓ Alinhado {{
+                        getMaiorDiscrepancia(
+                          getBlocoModelo()?.ambasMarcam?.sim?.pct,
+                          getBlocoCasa()?.ambasMarcam?.sim?.pct,
+                          getBlocoFora()?.ambasMarcam?.sim?.pct
+                        )
+                      }}</span>
+                  }
+                </td>
+                <td class="text-center highlight-modelo font-weight-bold">
+                  {{ calcularOdd(getBlocoModelo()?.ambasMarcam?.nao?.pct) }}
+                  / {{ calcularOdd(getBlocoModelo()?.ambasMarcam?.sim?.pct) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- US 2.2 & EP-52: Estatísticas e Matrizes 6x10 de Frequência de Golos -->
+  @if (dadosEstatisticos()) {
+    <div class="stats-section mt-5" id="seccao-estatisticas">
+      <h2 class="section-title">📊 Resumo de Golos por Período</h2>
+
+      <div class="stats-tables-grid">
+        <!-- Tabela 1: Geral do Campeonato -->
+        <div class="card stats-card">
+          <div class="card-header">
+            <h3>🏆 Geral do Campeonato</h3>
+          </div>
+          <div class="card-body p-0">
+            <table class="table-estatisticas" id="tabela-estatisticas-campeonato">
+              <thead>
+                <tr>
+                  <th>Período</th>
+                  <th class="text-center">Golos Marcados</th>
+                  <th class="text-center">Golos Sofridos</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>TR (Tempo Regulamentar)</strong></td>
+                  <td class="text-center highlight-score">
+                    {{ getSomas('campeonato', 'TR').marcados }}
+                  </td>
+                  <td class="text-center highlight-conceded">
+                    {{ getSomas('campeonato', 'TR').sofridos }}
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>INT (Intervalo - 45')</strong></td>
+                  <td class="text-center">
+                    {{ getSomas('campeonato', 'INT').marcados }}
+                  </td>
+                  <td class="text-center">
+                    {{ getSomas('campeonato', 'INT').sofridos }}
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>2ª Parte (TR - INT)</strong></td>
+                  <td class="text-center">
+                    {{ getSomas('campeonato', '2P').marcados }}
+                  </td>
+                  <td class="text-center">
+                    {{ getSomas('campeonato', '2P').sofridos }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tabela 2: Equipa Casa -->
+        <div class="card stats-card">
+          <div class="card-header">
+            <h3>🏠 Equipa Casa ({{ nomeEquipaCasa() }})</h3>
+          </div>
+          <div class="card-body p-0">
+            <table class="table-estatisticas" id="tabela-estatisticas-casa">
+              <thead>
+                <tr>
+                  <th>Período</th>
+                  <th class="text-center">Golos Marcados</th>
+                  <th class="text-center">Golos Sofridos</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>TR (Tempo Regulamentar)</strong></td>
+                  <td class="text-center highlight-score">
+                    {{ getSomas('equipa1', 'TR').marcados }}
+                  </td>
+                  <td class="text-center highlight-conceded">
+                    {{ getSomas('equipa1', 'TR').sofridos }}
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>INT (Intervalo - 45')</strong></td>
+                  <td class="text-center">
+                    {{ getSomas('equipa1', 'INT').marcados }}
+                  </td>
+                  <td class="text-center">
+                    {{ getSomas('equipa1', 'INT').sofridos }}
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>2ª Parte (TR - INT)</strong></td>
+                  <td class="text-center">
+                    {{ getSomas('equipa1', '2P').marcados }}
+                  </td>
+                  <td class="text-center">
+                    {{ getSomas('equipa1', '2P').sofridos }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tabela 3: Equipa Fora -->
+        <div class="card stats-card">
+          <div class="card-header">
+            <h3>✈️ Equipa Fora ({{ nomeEquipaFora() }})</h3>
+          </div>
+          <div class="card-body p-0">
+            <table class="table-estatisticas" id="tabela-estatisticas-fora">
+              <thead>
+                <tr>
+                  <th>Período</th>
+                  <th class="text-center">Golos Marcados</th>
+                  <th class="text-center">Golos Sofridos</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>TR (Tempo Regulamentar)</strong></td>
+                  <td class="text-center highlight-score">
+                    {{ getSomas('equipa2', 'TR').marcados }}
+                  </td>
+                  <td class="text-center highlight-conceded">
+                    {{ getSomas('equipa2', 'TR').sofridos }}
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>INT (Intervalo - 45')</strong></td>
+                  <td class="text-center">
+                    {{ getSomas('equipa2', 'INT').marcados }}
+                  </td>
+                  <td class="text-center">
+                    {{ getSomas('equipa2', 'INT').sofridos }}
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>2ª Parte (TR - INT)</strong></td>
+                  <td class="text-center">
+                    {{ getSomas('equipa2', '2P').marcados }}
+                  </td>
+                  <td class="text-center">
+                    {{ getSomas('equipa2', '2P').sofridos }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Matrizes 6x10: MTR / STR / MINT / SINT / M2P / S2P (0 a 9) -->
+      <div class="matrix-section mt-5" id="seccao-matrizes-6x10">
+        <h2 class="section-title">
+          🔢 Matrizes 6x10 de Frequência de Golos (MTR/STR/MINT/SINT/M2P/S2P)
+        </h2>
+
+        <div class="matrix-cards-container mt-3">
+          <!-- Matriz 6x10: Campeonato -->
+          <div class="card matrix-card">
+            <div class="card-header">
+              <h3>🏆 Campeonato - Matriz 6x10 (0 a 9 Golos)</h3>
+            </div>
+            <div class="card-body p-2 table-responsive">
+              <table class="table-matriz-6x10" id="matriz-campeonato-6x10">
+                <thead>
+                  <tr>
+                    <th class="corner-header">Categoria</th>
+                    @for (num of indicesGolos; track num) {
+                      <th>{{ num }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (linha of linhas6x10; track linha.key) {
+                    <tr>
+                      <td class="row-header">
+                        <strong>{{ linha.label }}</strong>
+                        <span class="info-badge" [title]="linha.desc">ⓘ</span>
+                      </td>
+                      @for (col of indicesGolos; track col) {
+                        <td
+                          class="matrix-cell"
+                          [class.has-val]="getMatriz6x10('campeonato')[linha.key][col] > 0"
+                        >
+                          {{ getMatriz6x10('campeonato')[linha.key][col] }}
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Matriz 6x10: Equipa Casa -->
+          <div class="card matrix-card">
+            <div class="card-header">
+              <h3>🏠 {{ nomeEquipaCasa() }} - Matriz 6x10 (0 a 9 Golos)</h3>
+            </div>
+            <div class="card-body p-2 table-responsive">
+              <table class="table-matriz-6x10" id="matriz-casa-6x10">
+                <thead>
+                  <tr>
+                    <th class="corner-header">Categoria</th>
+                    @for (num of indicesGolos; track num) {
+                      <th>{{ num }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (linha of linhas6x10; track linha.key) {
+                    <tr>
+                      <td class="row-header">
+                        <strong>{{ linha.label }}</strong>
+                        <span class="info-badge" [title]="linha.desc">ⓘ</span>
+                      </td>
+                      @for (col of indicesGolos; track col) {
+                        <td
+                          class="matrix-cell"
+                          [class.has-val]="getMatriz6x10('equipa1')[linha.key][col] > 0"
+                        >
+                          {{ getMatriz6x10('equipa1')[linha.key][col] }}
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Matriz 6x10: Equipa Fora -->
+          <div class="card matrix-card">
+            <div class="card-header">
+              <h3>✈️ {{ nomeEquipaFora() }} - Matriz 6x10 (0 a 9 Golos)</h3>
+            </div>
+            <div class="card-body p-2 table-responsive">
+              <table class="table-matriz-6x10" id="matriz-fora-6x10">
+                <thead>
+                  <tr>
+                    <th class="corner-header">Categoria</th>
+                    @for (num of indicesGolos; track num) {
+                      <th>{{ num }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (linha of linhas6x10; track linha.key) {
+                    <tr>
+                      <td class="row-header">
+                        <strong>{{ linha.label }}</strong>
+                        <span class="info-badge" [title]="linha.desc">ⓘ</span>
+                      </td>
+                      @for (col of indicesGolos; track col) {
+                        <td
+                          class="matrix-cell"
+                          [class.has-val]="getMatriz6x10('equipa2')[linha.key][col] > 0"
+                        >
+                          {{ getMatriz6x10('equipa2')[linha.key][col] }}
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

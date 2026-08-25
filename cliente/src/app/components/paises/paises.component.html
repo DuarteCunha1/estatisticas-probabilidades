@@ -1,0 +1,201 @@
+<div class="user-management-container">
+  <!-- Cabeçalho -->
+  <div class="header-section">
+    <div>
+      <h1>Gestão de Países</h1>
+      <p class="subtitle">
+        Administre os países registados para estruturar a hierarquia de competições.
+      </p>
+    </div>
+    <button id="btn-open-create-modal" class="btn btn-primary" (click)="openCreateModal()">
+      <span class="icon">+</span> Novo País
+    </button>
+  </div>
+
+  <!-- Alertas de nível de página -->
+  @if (successMessage()) {
+    <div id="paises-success" class="alert alert-success">
+      <span class="alert-icon">✓</span>
+      <span class="alert-message">{{ successMessage() }}</span>
+    </div>
+  }
+
+  @if (errorMessage() && !isCreateModalOpen() && !isEditModalOpen() && !isDeleteModalOpen()) {
+    <div id="paises-error" class="alert alert-danger">
+      <span class="alert-icon">⚠</span>
+      <span class="alert-message">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Tabela de Países -->
+  <div class="table-container">
+    @if (isLoading() && paises().length === 0) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>A carregar países...</p>
+      </div>
+    } @else {
+      <table class="premium-table">
+        <thead>
+          <tr>
+            <th class="th-paises">Países</th>
+            <th class="th-actions">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (pais of paises(); track pais.id) {
+            <tr>
+              <td>
+                <span class="badge">{{ pais.pais }}</span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  <button class="btn btn-secondary btn-edit" (click)="openEditModal(pais)">
+                    Editar
+                  </button>
+                  <button class="btn btn-danger btn-delete" (click)="openDeleteModal(pais)">
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="2" class="empty-state">Nenhum país registado no sistema.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <!-- Modal de Criação -->
+  @if (isCreateModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Registar Novo País</h3>
+          <button class="btn-close" (click)="closeCreateModal()">&times;</button>
+        </div>
+
+        <form (ngSubmit)="onCreateSubmit()" #createForm="ngForm" class="modal-form">
+          <p class="subtitle" style="margin-bottom: 0.5rem">
+            Insira o nome do país (ex: Portugal ou Espanha).
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-bottom: 0.5rem">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="createPaisStr">Nome do País</label>
+            <input
+              id="createPaisStr"
+              type="text"
+              name="createPaisStr"
+              [(ngModel)]="createPaisStr"
+              required
+              placeholder="Ex: Portugal"
+              class="form-control"
+            />
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeCreateModal()">
+              Cancelar
+            </button>
+            <button type="submit" [disabled]="createForm.invalid" class="btn btn-primary">
+              Guardar País
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Edição -->
+  @if (isEditModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Editar País #{{ paisToEdit()?.id }}</h3>
+          <button class="btn-close" (click)="closeEditModal()">&times;</button>
+        </div>
+
+        <form (ngSubmit)="onEditSubmit()" #editForm="ngForm" class="modal-form">
+          <p class="subtitle" style="margin-bottom: 0.5rem">Altere o nome do país.</p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-bottom: 0.5rem">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="editPaisStr">Nome do País</label>
+            <input
+              id="editPaisStr"
+              type="text"
+              name="editPaisStr"
+              [(ngModel)]="editPaisStr"
+              required
+              placeholder="Ex: Portugal"
+              class="form-control"
+            />
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeEditModal()">
+              Cancelar
+            </button>
+            <button type="submit" [disabled]="editForm.invalid" class="btn btn-primary">
+              Atualizar País
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Confirmação de Eliminação -->
+  @if (isDeleteModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card modal-confirm">
+        <div class="modal-header">
+          <h3>Confirmar Eliminação</h3>
+          <button class="btn-close" (click)="closeDeleteModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <p>
+            Tem a certeza de que deseja eliminar o país <strong>{{ paisToDelete()?.pais }}</strong
+            >?
+          </p>
+          <p class="warning-text">
+            Atenção: Não é possível apagar países que tenham campeonatos ou jogos associados.
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-top: 1rem; margin-bottom: 0">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDeleteModal()">
+            Cancelar
+          </button>
+          <button type="button" class="btn btn-danger" (click)="onConfirmDelete()">
+            Confirmar e Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

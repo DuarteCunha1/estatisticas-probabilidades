@@ -1,0 +1,738 @@
+<div class="user-management-container">
+  <!-- Cabeçalho -->
+  <div class="header-section">
+    <div>
+      <h1>Gestão de Jogos</h1>
+      <p class="subtitle">Registo detalhado de partidas e golos por campeonato e época.</p>
+    </div>
+    @if (authService.userRole() === 'ADMIN') {
+      <div class="header-actions">
+        <button id="btn-open-import-modal" class="btn btn-secondary" (click)="openImportModal()">
+          <span>📋</span> Importar da Área de Transferência
+        </button>
+        <button id="btn-open-create-modal" class="btn btn-primary" (click)="openCreateModal()">
+          <span class="icon">+</span> Registar Jogo
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Alertas de nível de página -->
+  @if (successMessage()) {
+    <div id="jogos-success" class="alert alert-success">
+      <span class="alert-icon">✓</span>
+      <span class="alert-message">{{ successMessage() }}</span>
+    </div>
+  }
+
+  @if (
+    errorMessage() &&
+    !isCreateModalOpen() &&
+    !isEditModalOpen() &&
+    !isDeleteModalOpen() &&
+    !isImportModalOpen()
+  ) {
+    <div id="jogos-error" class="alert alert-danger">
+      <span class="alert-icon">⚠</span>
+      <span class="alert-message">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Barra de Filtros -->
+  <div class="filter-card">
+    <div class="filter-group">
+      <label for="filtroEpoca">Época</label>
+      <select id="filtroEpoca" [(ngModel)]="filtroEpocaId" class="form-control">
+        <option [ngValue]="null">Todas as Épocas</option>
+        @for (ep of epocasDisponiveis(); track ep.id) {
+          <option [value]="ep.id">{{ ep.epoca }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filtroPais">País</label>
+      <select id="filtroPais" [(ngModel)]="filtroPaisId" class="form-control">
+        <option [ngValue]="null">Todos os Países</option>
+        @for (p of paisesDisponiveis(); track p.id) {
+          <option [value]="p.id">{{ p.pais | titlecase }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filtroCampeonato">Campeonato</label>
+      <select id="filtroCampeonato" [(ngModel)]="filtroCampeonatoId" class="form-control">
+        <option [ngValue]="null">Todos os Campeonatos</option>
+        @for (c of campeonatosDisponiveis(); track c.id) {
+          <option [value]="c.id">{{ c.campeonato | titlecase }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- Tabela de Jogos -->
+  <div class="table-container">
+    @if (isLoading() && jogos().length === 0) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>A carregar jogos...</p>
+      </div>
+    } @else {
+      <table class="premium-table">
+        <thead>
+          <tr>
+            <th class="th-paises">Data</th>
+            <th class="th-paises">Época</th>
+            <th class="th-paises">País & Campeonato</th>
+            <th class="th-paises text-right">Equipa Casa</th>
+            <th class="th-paises text-center">Golos TR</th>
+            <th class="th-paises text-center">Golos INT</th>
+            <th class="th-paises text-left">Equipa Fora</th>
+            @if (authService.userRole() === 'ADMIN') {
+              <th class="th-actions">Ações</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (jogo of jogosFiltrados; track jogo.id) {
+            <tr>
+              <td>
+                <span class="data-cell">{{ formatarDataExibicao(jogo.data_jogo) }}</span>
+              </td>
+              <td>
+                <span class="badge badge-season">{{ jogo.epoca?.epoca || 'N/D' }}</span>
+              </td>
+              <td>
+                <span class="badge badge-pais">{{ jogo.pais?.pais | titlecase }}</span>
+                <span class="camp-name">{{ jogo.campeonato?.campeonato | titlecase }}</span>
+              </td>
+              <td class="text-right team-name home-team">
+                <strong>{{ jogo.equipa1?.equipa | titlecase }}</strong>
+              </td>
+              <td class="text-center score-cell">
+                <span class="score-badge tr-score">{{ jogo.gtr1 }} - {{ jogo.gtr2 }}</span>
+              </td>
+              <td class="text-center score-cell">
+                <span class="score-badge int-score">({{ jogo.gint1 }} - {{ jogo.gint2 }})</span>
+              </td>
+              <td class="text-left team-name away-team">
+                <strong>{{ jogo.equipa2?.equipa | titlecase }}</strong>
+              </td>
+              @if (authService.userRole() === 'ADMIN') {
+                <td>
+                  <div class="actions-cell">
+                    <button class="btn btn-secondary btn-edit" (click)="openEditModal(jogo)">
+                      Editar
+                    </button>
+                    <button class="btn btn-danger btn-delete" (click)="openDeleteModal(jogo)">
+                      Eliminar
+                    </button>
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (!isLoading() && jogosFiltrados.length === 0) {
+        <div class="empty-state">
+          Nenhum jogo registado ou correspondente aos filtros selecionados.
+        </div>
+      }
+    }
+  </div>
+
+  <!-- Modal de Criação -->
+  @if (isCreateModalOpen()) {
+    <div class="modal-overlay modal-backdrop">
+      <div class="modal-card modal-content">
+        <div class="modal-header">
+          <h3>Registar Novo Jogo</h3>
+          <button class="btn-close close-btn" (click)="closeCreateModal()">&times;</button>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="alert alert-danger">
+            <span class="alert-icon">⚠</span>
+            <span class="alert-message">{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <form (ngSubmit)="onCreateSubmit()" class="modal-form">
+          <div class="form-group">
+            <label for="createEpoca">Época <span class="req">*</span></label>
+            <select
+              id="createEpoca"
+              [(ngModel)]="createEpocaId"
+              name="createEpoca"
+              class="form-control"
+              required
+            >
+              <option [ngValue]="null">-- Selecionar Época --</option>
+              @for (ep of epocasDisponiveis(); track ep.id) {
+                <option [value]="ep.id">{{ ep.epoca }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="createPais">País <span class="req">*</span></label>
+              <select
+                id="createPais"
+                [(ngModel)]="createPaisId"
+                name="createPais"
+                (change)="onPaisChange(createPaisId)"
+                class="form-control"
+                required
+              >
+                <option [ngValue]="null">-- Selecionar País --</option>
+                @for (p of paisesDisponiveis(); track p.id) {
+                  <option [value]="p.id">{{ p.pais | titlecase }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="createCampeonato">Campeonato <span class="req">*</span></label>
+              <select
+                id="createCampeonato"
+                [(ngModel)]="createCampeonatoId"
+                name="createCampeonato"
+                (change)="onCampeonatoChange(createCampeonatoId)"
+                class="form-control"
+                required
+              >
+                <option [ngValue]="null">-- Selecionar Campeonato --</option>
+                @for (c of campeonatosFiltradosForm(); track c.id) {
+                  <option [value]="c.id">{{ c.campeonato | titlecase }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="createEquipa1">Equipa Casa <span class="req">*</span></label>
+              <select
+                id="createEquipa1"
+                [(ngModel)]="createEquipa1Id"
+                name="createEquipa1"
+                class="form-control"
+                [disabled]="!createCampeonatoId"
+                required
+              >
+                <option [ngValue]="null">-- Selecionar Equipa Casa --</option>
+                @for (eq of equipasFiltradasForm(); track eq.id) {
+                  <option [value]="eq.id">{{ eq.equipa | titlecase }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="createEquipa2">Equipa Fora <span class="req">*</span></label>
+              <select
+                id="createEquipa2"
+                [(ngModel)]="createEquipa2Id"
+                name="createEquipa2"
+                class="form-control"
+                [disabled]="!createCampeonatoId"
+                required
+              >
+                <option [ngValue]="null">-- Selecionar Equipa Fora --</option>
+                @for (eq of equipasFiltradasForm(); track eq.id) {
+                  <option [value]="eq.id">{{ eq.equipa | titlecase }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="createDataJogo">Data do Jogo <span class="req">*</span></label>
+            <input
+              type="date"
+              id="createDataJogo"
+              [(ngModel)]="createDataJogo"
+              name="createDataJogo"
+              class="form-control"
+              required
+            />
+          </div>
+
+          <div class="scores-box">
+            <h3>Marcadores (Golos) <span class="req">*</span></h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="createGtr1">Golos TR Casa (gtr1) <span class="req">*</span></label>
+                <input
+                  type="number"
+                  min="0"
+                  id="createGtr1"
+                  [(ngModel)]="createGtr1"
+                  name="createGtr1"
+                  class="form-control"
+                  placeholder="Ex: 2"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="createGtr2">Golos TR Fora (gtr2) <span class="req">*</span></label>
+                <input
+                  type="number"
+                  min="0"
+                  id="createGtr2"
+                  [(ngModel)]="createGtr2"
+                  name="createGtr2"
+                  class="form-control"
+                  placeholder="Ex: 1"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="createGint1"
+                  >Golos Intervalo Casa (gint1) <span class="req">*</span></label
+                >
+                <input
+                  type="number"
+                  min="0"
+                  id="createGint1"
+                  [(ngModel)]="createGint1"
+                  name="createGint1"
+                  class="form-control"
+                  placeholder="Ex: 1"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="createGint2"
+                  >Golos Intervalo Fora (gint2) <span class="req">*</span></label
+                >
+                <input
+                  type="number"
+                  min="0"
+                  id="createGint2"
+                  [(ngModel)]="createGint2"
+                  name="createGint2"
+                  class="form-control"
+                  placeholder="Ex: 0"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-actions modal-footer">
+            <button type="button" class="btn btn-secondary btn-cancel" (click)="closeCreateModal()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary">Registar Jogo</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Edição -->
+  @if (isEditModalOpen()) {
+    <div class="modal-overlay modal-backdrop">
+      <div class="modal-card modal-content">
+        <div class="modal-header">
+          <h3>Editar Jogo</h3>
+          <button class="btn-close close-btn" (click)="closeEditModal()">&times;</button>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="alert alert-danger">
+            <span class="alert-icon">⚠</span>
+            <span class="alert-message">{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <form (ngSubmit)="onEditSubmit()" class="modal-form">
+          <div class="form-group">
+            <label for="editEpoca">Época <span class="req">*</span></label>
+            <select
+              id="editEpoca"
+              [(ngModel)]="editEpocaId"
+              name="editEpoca"
+              class="form-control"
+              required
+            >
+              @for (ep of epocasDisponiveis(); track ep.id) {
+                <option [value]="ep.id">{{ ep.epoca }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="editPais">País <span class="req">*</span></label>
+              <select
+                id="editPais"
+                [(ngModel)]="editPaisId"
+                name="editPais"
+                (change)="onPaisChange(editPaisId, true)"
+                class="form-control"
+                required
+              >
+                @for (p of paisesDisponiveis(); track p.id) {
+                  <option [value]="p.id">{{ p.pais | titlecase }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="editCampeonato">Campeonato <span class="req">*</span></label>
+              <select
+                id="editCampeonato"
+                [(ngModel)]="editCampeonatoId"
+                name="editCampeonato"
+                (change)="onCampeonatoChange(editCampeonatoId, true)"
+                class="form-control"
+                required
+              >
+                @for (c of campeonatosFiltradosForm(); track c.id) {
+                  <option [value]="c.id">{{ c.campeonato | titlecase }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="editEquipa1">Equipa Casa <span class="req">*</span></label>
+              <select
+                id="editEquipa1"
+                [(ngModel)]="editEquipa1Id"
+                name="editEquipa1"
+                class="form-control"
+                required
+              >
+                @for (eq of equipasFiltradasForm(); track eq.id) {
+                  <option [value]="eq.id">{{ eq.equipa | titlecase }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="editEquipa2">Equipa Fora <span class="req">*</span></label>
+              <select
+                id="editEquipa2"
+                [(ngModel)]="editEquipa2Id"
+                name="editEquipa2"
+                class="form-control"
+                required
+              >
+                @for (eq of equipasFiltradasForm(); track eq.id) {
+                  <option [value]="eq.id">{{ eq.equipa | titlecase }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="editDataJogo">Data do Jogo <span class="req">*</span></label>
+            <input
+              type="date"
+              id="editDataJogo"
+              [(ngModel)]="editDataJogo"
+              name="editDataJogo"
+              class="form-control"
+              required
+            />
+          </div>
+
+          <div class="scores-box">
+            <h3>Marcadores (Golos) <span class="req">*</span></h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="editGtr1">Golos TR Casa (gtr1) <span class="req">*</span></label>
+                <input
+                  type="number"
+                  min="0"
+                  id="editGtr1"
+                  [(ngModel)]="editGtr1"
+                  name="editGtr1"
+                  class="form-control"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="editGtr2">Golos TR Fora (gtr2) <span class="req">*</span></label>
+                <input
+                  type="number"
+                  min="0"
+                  id="editGtr2"
+                  [(ngModel)]="editGtr2"
+                  name="editGtr2"
+                  class="form-control"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="editGint1"
+                  >Golos Intervalo Casa (gint1) <span class="req">*</span></label
+                >
+                <input
+                  type="number"
+                  min="0"
+                  id="editGint1"
+                  [(ngModel)]="editGint1"
+                  name="editGint1"
+                  class="form-control"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="editGint2"
+                  >Golos Intervalo Fora (gint2) <span class="req">*</span></label
+                >
+                <input
+                  type="number"
+                  min="0"
+                  id="editGint2"
+                  [(ngModel)]="editGint2"
+                  name="editGint2"
+                  class="form-control"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-actions modal-footer">
+            <button type="button" class="btn btn-secondary btn-cancel" (click)="closeEditModal()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Eliminação -->
+  @if (isDeleteModalOpen()) {
+    <div class="modal-overlay modal-backdrop">
+      <div class="modal-card modal-content modal-confirm modal-danger">
+        <div class="modal-header">
+          <h3>Eliminar Jogo</h3>
+          <button class="btn-close close-btn" (click)="closeDeleteModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <p>
+            Tem a certeza de que deseja eliminar o jogo entre
+            <strong>{{ jogoToDelete()?.equipa1?.equipa | titlecase }}</strong> e
+            <strong>{{ jogoToDelete()?.equipa2?.equipa | titlecase }}</strong> do dia
+            <strong>{{ formatarDataExibicao(jogoToDelete()?.data_jogo) }}</strong
+            >?
+          </p>
+        </div>
+
+        <div class="modal-actions modal-footer">
+          <button type="button" class="btn btn-secondary btn-cancel" (click)="closeDeleteModal()">
+            Cancelar
+          </button>
+          <button type="button" class="btn btn-danger btn-delete" (click)="onConfirmDelete()">
+            Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Importação em Lote (Clipboard / Área de Transferência) -->
+  @if (isImportModalOpen()) {
+    <div class="modal-overlay modal-backdrop">
+      <div class="modal-card modal-content modal-large modal-import">
+        <div class="modal-header">
+          <h3>Importar Múltiplos Jogos da Área de Transferência</h3>
+          <button class="btn-close close-btn" (click)="closeImportModal()">&times;</button>
+        </div>
+
+        @if (clipboardError()) {
+          <div class="alert alert-warning">
+            <span class="alert-icon">⚠</span>
+            <span class="alert-message">{{ clipboardError() }}</span>
+          </div>
+        }
+
+        <div class="modal-form import-controls">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="importEpoca">Época (opcional se fornecido no texto)</label>
+              <select
+                id="importEpoca"
+                [(ngModel)]="importEpocaId"
+                name="importEpoca"
+                (change)="onImportEpocaChange()"
+                class="form-control"
+              >
+                <option [ngValue]="null">-- Selecionar Época --</option>
+                @for (ep of epocasDisponiveis(); track ep.id) {
+                  <option [value]="ep.id">{{ ep.epoca }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="importPais">País (opcional se fornecido no texto)</label>
+              <select
+                id="importPais"
+                [(ngModel)]="importPaisId"
+                name="importPais"
+                (change)="onImportPaisChange()"
+                class="form-control"
+              >
+                <option [ngValue]="null">-- Selecionar País --</option>
+                @for (p of paisesDisponiveis(); track p.id) {
+                  <option [value]="p.id">{{ p.pais | titlecase }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="importCampeonato">Campeonato (opcional se fornecido no texto)</label>
+              <select
+                id="importCampeonato"
+                [(ngModel)]="importCampeonatoId"
+                name="importCampeonato"
+                (change)="onImportCampeonatoChange()"
+                class="form-control"
+              >
+                <option [ngValue]="null">-- Selecionar Campeonato --</option>
+                @for (c of campeonatosDisponiveis(); track c.id) {
+                  <option [value]="c.id">{{ c.campeonato | titlecase }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="textoManual">Cole aqui a lista de jogos (Excel / TSV / CSV):</label>
+            <textarea
+              id="textoManual"
+              class="form-control text-area-import"
+              rows="5"
+              [(ngModel)]="textoManualImport"
+              (input)="onTextoManualChange()"
+              placeholder="Formato de colunas por linha:&#10;1) Data ; Época ; País ; Campeonato ; Equipa Casa ; Equipa Fora ; 2:1 ; 1:0&#10;2) Data ; Época ; País ; Campeonato ; Equipa Casa ; Equipa Fora ; 2 ; 1 ; 1 ; 0"
+            ></textarea>
+          </div>
+
+          <!-- Tabela de Pré-visualização da Importação -->
+          @if (jogosImportar().length > 0) {
+            <div class="preview-section import-selection-section">
+              <div class="preview-header selection-toolbar">
+                <span class="selection-count">
+                  Pré-visualização dos Jogos ({{ totalSelecionadosImport() }} selecionados)
+                </span>
+                <div class="toolbar-buttons bulk-toggle">
+                  <button class="btn btn-secondary btn-sm" (click)="toggleTodasImport(true)">
+                    Selecionar Todos Validados
+                  </button>
+                  <button class="btn btn-secondary btn-sm" (click)="toggleTodasImport(false)">
+                    Desmarcar Todos
+                  </button>
+                </div>
+              </div>
+
+              <div class="table-scroll equipas-list-scroll">
+                <table class="premium-table preview-table">
+                  <thead>
+                    <tr>
+                      <th width="40">Sel.</th>
+                      <th>Data</th>
+                      <th>Época</th>
+                      <th>País</th>
+                      <th>Campeonato</th>
+                      <th>Equipa Casa</th>
+                      <th>Equipa Fora</th>
+                      <th class="text-center">TR1</th>
+                      <th class="text-center">TR2</th>
+                      <th class="text-center">INT1</th>
+                      <th class="text-center">INT2</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of jogosImportar(); track $index) {
+                      <tr [class.row-invalid]="!item.valido">
+                        <td>
+                          <input
+                            type="checkbox"
+                            class="checkbox-custom"
+                            [(ngModel)]="item.selecionado"
+                            [disabled]="!item.valido"
+                          />
+                        </td>
+                        <td>{{ formatarDataExibicao(item.data_jogo) }}</td>
+                        <td>{{ item.epoca_nome || 'N/D' }}</td>
+                        <td>{{ item.pais_nome | titlecase }}</td>
+                        <td>{{ item.campeonato_nome | titlecase }}</td>
+                        <td>{{ item.equipa1_nome | titlecase }}</td>
+                        <td>{{ item.equipa2_nome | titlecase }}</td>
+                        <td class="text-center">
+                          {{ item.gtr1 !== null ? item.gtr1 : '-' }}
+                        </td>
+                        <td class="text-center">
+                          {{ item.gtr2 !== null ? item.gtr2 : '-' }}
+                        </td>
+                        <td class="text-center">
+                          {{ item.gint1 !== null ? item.gint1 : '-' }}
+                        </td>
+                        <td class="text-center">
+                          {{ item.gint2 !== null ? item.gint2 : '-' }}
+                        </td>
+                        <td>
+                          @if (item.valido) {
+                            <span class="badge badge-ativo">Válido</span>
+                          } @else {
+                            <span class="badge badge-inativo" [title]="item.motivoInvalido">
+                              {{ item.motivoInvalido }}
+                            </span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="modal-actions modal-footer">
+          <button type="button" class="btn btn-secondary btn-cancel" (click)="closeImportModal()">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="isImporting() || totalSelecionadosImport() === 0"
+            (click)="onConfirmImport()"
+          >
+            @if (!isImporting()) {
+              <span>Registar {{ totalSelecionadosImport() }} Jogos</span>
+            } @else {
+              <span>A registar...</span>
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

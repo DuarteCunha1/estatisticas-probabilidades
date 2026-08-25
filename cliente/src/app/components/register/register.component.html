@@ -1,0 +1,94 @@
+<div class="register-container" id="register-page">
+  <div class="register-card">
+    <h2>Criar Conta</h2>
+    <p class="subtitle">Registe-se para aceder às funcionalidades e previsões.</p>
+
+    @if (errorMessage()) {
+      <div class="error-alert" id="register-error">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    @if (successMessage()) {
+      <div class="success-alert" id="register-success">
+        {{ successMessage() }}
+      </div>
+    }
+
+    @if (!successMessage()) {
+      <form (ngSubmit)="onSubmit()" #registerForm="ngForm" class="register-form">
+        <div class="form-group">
+          <label for="nome">Nome Completo</label>
+          <input
+            type="text"
+            id="nome"
+            name="nome"
+            [(ngModel)]="nome"
+            required
+            minlength="3"
+            placeholder="O seu nome"
+            class="form-control"
+            #nomeInput="ngModel"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="email">E-mail</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            [(ngModel)]="email"
+            required
+            placeholder="exemplo@dominio.com"
+            class="form-control"
+            #emailInput="ngModel"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Palavra-passe</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            [(ngModel)]="password"
+            required
+            placeholder="Mínimo 8 caracteres"
+            class="form-control"
+            #passwordInput="ngModel"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="passwordConfirmation">Confirmar Palavra-passe</label>
+          <input
+            type="password"
+            id="passwordConfirmation"
+            name="passwordConfirmation"
+            [(ngModel)]="passwordConfirmation"
+            required
+            placeholder="Confirme a palavra-passe"
+            class="form-control"
+            #passConfInput="ngModel"
+          />
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="registerForm.invalid || isLoading()"
+          class="btn btn-primary btn-block"
+          id="btn-register-submit"
+        >
+          @if (isLoading()) {
+            A criar conta...
+          } @else {
+            Criar Conta
+          }
+        </button>
+      </form>
+
+      <div class="register-footer">Já tem conta? <a routerLink="/login">Inicie sessão aqui</a></div>
+    }
+  </div>
+</div>

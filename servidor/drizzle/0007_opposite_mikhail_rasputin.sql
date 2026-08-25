@@ -1,0 +1,1 @@
+ALTER TABLE "paises" ADD CONSTRAINT "pais_format_check" CHECK ("paises"."pais" = lower(trim("paises"."pais")) AND "paises"."pais" ~ '^[a-zà-ÿ]+( [a-zà-ÿ]+)*$');

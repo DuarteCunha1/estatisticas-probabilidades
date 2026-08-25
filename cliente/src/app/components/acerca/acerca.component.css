@@ -1,0 +1,164 @@
+.acerca-container {
+  max-width: 1000px;
+  margin: 2rem auto;
+  padding: 0 2rem;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.about-hero {
+  text-align: center;
+  padding: 2rem 2rem 1rem;
+}
+
+.about-hero h1 {
+  color: #4e342e;
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.5px;
+}
+
+.about-hero .subtitle {
+  color: #5d4037;
+  font-size: 1.15rem;
+  max-width: 600px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 2rem;
+}
+
+.about-card {
+  background-color: #fff3e0;
+  border-radius: 14px;
+  padding: 2.5rem;
+  box-shadow: 0 4px 15px rgba(78, 52, 46, 0.06);
+  border: 1px solid rgba(255, 152, 0, 0.08);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.about-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 25px rgba(78, 52, 46, 0.1);
+  border-color: rgba(255, 152, 0, 0.2);
+}
+
+.about-card h2 {
+  color: #4e342e;
+  font-size: 1.5rem;
+  font-weight: 650;
+  margin-top: 0;
+  margin-bottom: 1.2rem;
+  border-bottom: 2px solid rgba(255, 152, 0, 0.3);
+  padding-bottom: 0.4rem;
+  display: inline-block;
+}
+
+.about-card p {
+  color: #3e2723;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.capabilities-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.capability-item {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.capability-item .icon {
+  font-size: 1.8rem;
+  background-color: #ffffff;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(78, 52, 46, 0.04);
+}
+
+.capability-item h4 {
+  color: #4e342e;
+  margin: 0 0 0.25rem 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.capability-item p {
+  font-size: 0.88rem;
+  color: #5d4037;
+  margin: 0;
+}
+
+.tech-card-full {
+  background-color: #fff3e0;
+}
+
+.tech-intro {
+  margin-bottom: 1.8rem !important;
+}
+
+.tech-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+}
+
+.tech-badge-group {
+  flex: 1;
+  min-width: 280px;
+  background-color: #ffffff;
+  padding: 1.5rem;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(78, 52, 46, 0.03);
+}
+
+.badge-title {
+  display: block;
+  font-weight: 700;
+  color: #4e342e;
+  margin-bottom: 1rem;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.badge-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.tech-item {
+  background-color: #fff3e0;
+  color: #e65100;
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 152, 0, 0.15);
+  transition: all 0.2s ease;
+}
+
+.tech-item:hover {
+  background-color: #ff9800;
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
+@media (max-width: 900px) {
+  .about-grid {
+    grid-template-columns: 1fr;
+  }
+}

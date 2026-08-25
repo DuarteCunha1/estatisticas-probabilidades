@@ -1,0 +1,2 @@
+ALTER TABLE "equipas" DROP CONSTRAINT "equipa_format_check";--> statement-breakpoint
+ALTER TABLE "equipas" ADD CONSTRAINT "equipa_format_check" CHECK ("equipas"."equipa" = lower(trim("equipas"."equipa")) AND "equipas"."equipa" ~ '^[a-zà-ÿ0-9.\-]+( [a-zà-ÿ0-9.\-]+)*$');

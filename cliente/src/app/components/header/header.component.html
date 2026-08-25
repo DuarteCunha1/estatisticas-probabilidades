@@ -1,0 +1,24 @@
+<header class="main-header">
+  <div class="header-content">
+    <div class="header-left">
+      <h1>Estatísticas e Probabilidades</h1>
+    </div>
+    <div class="header-right">
+      <div class="user-actions">
+        <span>Bem vindo, {{ authService.userName() }}</span>
+        @if (authService.userName() === 'Convidado') {
+          <a routerLink="/login">Entrar</a>
+          <span class="separator">/</span>
+          <a routerLink="/register">Registar</a>
+        } @else {
+          <a routerLink="/perfil">Perfil</a>
+          <span class="separator">/</span>
+          <a (click)="logout()" style="cursor: pointer">Sair</a>
+        }
+      </div>
+      <div class="datetime">
+        {{ currentTime() }}
+      </div>
+    </div>
+  </div>
+</header>

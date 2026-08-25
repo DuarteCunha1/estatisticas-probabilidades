@@ -1,0 +1,56 @@
+.main-header {
+  background-color: #4e342e; /* Castanho Escuro */
+  color: #ffffff;
+  padding: 1rem 2rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.header-left h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+
+.user-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 0.95rem;
+}
+
+.user-actions .separator {
+  color: #bcaaa4;
+}
+
+.user-actions a {
+  color: #ffcc80;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.user-actions a:hover {
+  color: #ffe0b2;
+  text-decoration: underline;
+}
+
+.datetime {
+  font-size: 0.85rem;
+  color: #d7ccc8;
+}

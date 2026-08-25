@@ -1,0 +1,210 @@
+<div class="user-management-container" id="perfil-page">
+  <!-- Cabeçalho -->
+  <div class="header-section">
+    <div>
+      <h1>Definições de Perfil</h1>
+      <p class="subtitle">
+        Gerir informações pessoais, palavra-passe de acesso e definições de conta.
+      </p>
+    </div>
+  </div>
+
+  <div class="perfil-grid">
+    <!-- Cartão 1: Informações Pessoais (Alteração de Nome) -->
+    <div class="card perfil-card">
+      <div class="card-header">
+        <h2>👤 Informações Pessoais</h2>
+      </div>
+      <div class="card-body">
+        @if (sucessoNome()) {
+          <div class="alert alert-success">
+            <span class="alert-icon">✓</span>
+            <span class="alert-message">{{ sucessoNome() }}</span>
+          </div>
+        }
+
+        @if (erroNome()) {
+          <div class="alert alert-danger">
+            <span class="alert-icon">⚠</span>
+            <span class="alert-message">{{ erroNome() }}</span>
+          </div>
+        }
+
+        <div class="form-group">
+          <label for="inputNome">Nome de Utilizador</label>
+          <input
+            id="inputNome"
+            type="text"
+            [ngModel]="nomeInput()"
+            (ngModelChange)="nomeInput.set($event)"
+            class="form-control"
+            placeholder="O seu nome"
+          />
+        </div>
+
+        <div class="form-actions">
+          <button
+            id="btn-guardar-nome"
+            class="btn btn-primary"
+            [disabled]="isSavingNome()"
+            (click)="onGuardarNome()"
+          >
+            {{ isSavingNome() ? 'A guardar...' : 'Guardar Nome' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cartão 2: Segurança (Alteração de Palavra-passe) -->
+    <div class="card perfil-card">
+      <div class="card-header">
+        <h2>🔒 Alterar Palavra-passe</h2>
+      </div>
+      <div class="card-body">
+        @if (sucessoPassword()) {
+          <div class="alert alert-success">
+            <span class="alert-icon">✓</span>
+            <span class="alert-message">{{ sucessoPassword() }}</span>
+          </div>
+        }
+
+        @if (erroPassword()) {
+          <div class="alert alert-danger">
+            <span class="alert-icon">⚠</span>
+            <span class="alert-message">{{ erroPassword() }}</span>
+          </div>
+        }
+
+        <div class="form-group">
+          <label for="inputPassAtual">Palavra-passe Atual</label>
+          <input
+            id="inputPassAtual"
+            type="password"
+            [ngModel]="passAtual()"
+            (ngModelChange)="passAtual.set($event)"
+            class="form-control"
+            placeholder="••••••••"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="inputNovaPass">Nova Palavra-passe</label>
+          <input
+            id="inputNovaPass"
+            type="password"
+            [ngModel]="novaPass()"
+            (ngModelChange)="novaPass.set($event)"
+            class="form-control"
+            placeholder="Mínimo 8 caracteres (letras e números)"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="inputConfirmaPass">Confirmar Nova Palavra-passe</label>
+          <input
+            id="inputConfirmaPass"
+            type="password"
+            [ngModel]="confimaPass()"
+            (ngModelChange)="confimaPass.set($event)"
+            class="form-control"
+            placeholder="Repita a nova palavra-passe"
+          />
+        </div>
+
+        <div class="form-actions">
+          <button
+            id="btn-alterar-pass"
+            class="btn btn-primary"
+            [disabled]="isSavingPassword()"
+            (click)="onAlterarPassword()"
+          >
+            {{ isSavingPassword() ? 'A atualizar...' : 'Atualizar Palavra-passe' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cartão 3: Zona de Perigo (Eliminação de Conta) -->
+    <div class="card perfil-card danger-card">
+      <div class="card-header">
+        <h2 class="danger-title">⚠️ Eliminar Conta</h2>
+      </div>
+      <div class="card-body">
+        <p class="danger-text">
+          Ao eliminar a sua conta, todos os seus dados de utilizador serão removidos
+          definitivamente. Esta ação é <strong>irreversível</strong> de acordo com as regras de
+          privacidade e RGPD.
+        </p>
+
+        <div class="form-actions">
+          <button
+            id="btn-abrir-modal-eliminar"
+            class="btn btn-danger"
+            (click)="abrirModalEliminar()"
+          >
+            🗑 Eliminar a Minha Conta
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Crítico de Confirmação de Eliminação -->
+  @if (showModalEliminar()) {
+    <div class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>⚠️ Confirmar Eliminação de Conta</h3>
+          <button class="close-btn" (click)="fecharModalEliminar()">×</button>
+        </div>
+        <div class="modal-body">
+          <p>
+            Tem a certeza de que deseja eliminar permanentemente a sua conta? Esta ação não pode ser
+            desfeita.
+          </p>
+          <p>
+            Por motivos de segurança, introduza a sua <strong>palavra-passe atual</strong> para
+            confirmar:
+          </p>
+
+          @if (erroModalEliminar()) {
+            <div class="alert alert-danger">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ erroModalEliminar() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="passwordConfirmEliminar">Palavra-passe Atual</label>
+            <input
+              id="passwordConfirmEliminar"
+              type="password"
+              [ngModel]="passwordConfirmEliminar()"
+              (ngModelChange)="passwordConfirmEliminar.set($event)"
+              class="form-control"
+              placeholder="A sua palavra-passe"
+            />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button
+            id="btn-cancelar-eliminar"
+            class="btn btn-secondary"
+            [disabled]="isDeleting()"
+            (click)="fecharModalEliminar()"
+          >
+            Cancelar
+          </button>
+          <button
+            id="btn-confirmar-eliminar"
+            class="btn btn-danger"
+            [disabled]="isDeleting()"
+            (click)="onConfirmarEliminarConta()"
+          >
+            {{ isDeleting() ? 'A eliminar...' : 'Confirmar Eliminação Irreversível' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

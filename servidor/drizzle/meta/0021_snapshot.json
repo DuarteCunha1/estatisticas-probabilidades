@@ -1,0 +1,588 @@
+{
+  "id": "f38a4ece-1848-4830-b02b-8c19a22c66fe",
+  "prevId": "9c9979cd-5fdf-4455-a398-5d012a16f95d",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.campeonatos": {
+      "name": "campeonatos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "campeonato": {
+          "name": "campeonato",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pais_id": {
+          "name": "pais_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "campeonatos_pais_id_paises_id_fk": {
+          "name": "campeonatos_pais_id_paises_id_fk",
+          "tableFrom": "campeonatos",
+          "tableTo": "paises",
+          "columnsFrom": [
+            "pais_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "campeonato_pais_unique": {
+          "name": "campeonato_pais_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "campeonato",
+            "pais_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "campeonato_format_check": {
+          "name": "campeonato_format_check",
+          "value": "\"campeonatos\".\"campeonato\" = lower(trim(\"campeonatos\".\"campeonato\")) AND \"campeonatos\".\"campeonato\" ~ '^[a-zà-ÿ0-9.\\-]+( [a-zà-ÿ0-9.\\-]+)*$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.epocas": {
+      "name": "epocas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "epoca": {
+          "name": "epoca",
+          "type": "varchar(9)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "epocas_epoca_unique": {
+          "name": "epocas_epoca_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "epoca"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "epoca_custom_check": {
+          "name": "epoca_custom_check",
+          "value": "\"epocas\".\"epoca\" ~ '^[0-9]{4}/[0-9]{4}$' AND (\n      split_part(\"epocas\".\"epoca\", '/', 2)::integer = split_part(\"epocas\".\"epoca\", '/', 1)::integer + 1\n      OR\n      split_part(\"epocas\".\"epoca\", '/', 2)::integer = split_part(\"epocas\".\"epoca\", '/', 1)::integer\n      )"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.equipas": {
+      "name": "equipas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "equipa": {
+          "name": "equipa",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "campeonato_id": {
+          "name": "campeonato_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ativo": {
+          "name": "ativo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "equipas_campeonato_id_campeonatos_id_fk": {
+          "name": "equipas_campeonato_id_campeonatos_id_fk",
+          "tableFrom": "equipas",
+          "tableTo": "campeonatos",
+          "columnsFrom": [
+            "campeonato_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "equipa_campeonato_unique": {
+          "name": "equipa_campeonato_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "equipa",
+            "campeonato_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "equipa_format_check": {
+          "name": "equipa_format_check",
+          "value": "\"equipas\".\"equipa\" = lower(trim(\"equipas\".\"equipa\")) AND \"equipas\".\"equipa\" ~ '^[a-zà-ÿ0-9.\\-]+( [a-zà-ÿ0-9.\\-]+)*$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.jogos": {
+      "name": "jogos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "data_jogo": {
+          "name": "data_jogo",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "epoca_id": {
+          "name": "epoca_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pais_id": {
+          "name": "pais_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "campeonato_id": {
+          "name": "campeonato_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "equipa1_id": {
+          "name": "equipa1_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "equipa2_id": {
+          "name": "equipa2_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gtr1": {
+          "name": "gtr1",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gtr2": {
+          "name": "gtr2",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gint1": {
+          "name": "gint1",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gint2": {
+          "name": "gint2",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "jogos_data_idx": {
+          "name": "jogos_data_idx",
+          "columns": [
+            {
+              "expression": "data_jogo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "jogos_campeonato_epoca_idx": {
+          "name": "jogos_campeonato_epoca_idx",
+          "columns": [
+            {
+              "expression": "campeonato_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "epoca_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "jogos_equipa1_idx": {
+          "name": "jogos_equipa1_idx",
+          "columns": [
+            {
+              "expression": "equipa1_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "jogos_equipa2_idx": {
+          "name": "jogos_equipa2_idx",
+          "columns": [
+            {
+              "expression": "equipa2_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "jogos_epoca_id_epocas_id_fk": {
+          "name": "jogos_epoca_id_epocas_id_fk",
+          "tableFrom": "jogos",
+          "tableTo": "epocas",
+          "columnsFrom": [
+            "epoca_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "jogos_pais_id_paises_id_fk": {
+          "name": "jogos_pais_id_paises_id_fk",
+          "tableFrom": "jogos",
+          "tableTo": "paises",
+          "columnsFrom": [
+            "pais_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "jogos_campeonato_id_campeonatos_id_fk": {
+          "name": "jogos_campeonato_id_campeonatos_id_fk",
+          "tableFrom": "jogos",
+          "tableTo": "campeonatos",
+          "columnsFrom": [
+            "campeonato_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "jogos_equipa1_id_equipas_id_fk": {
+          "name": "jogos_equipa1_id_equipas_id_fk",
+          "tableFrom": "jogos",
+          "tableTo": "equipas",
+          "columnsFrom": [
+            "equipa1_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "jogos_equipa2_id_equipas_id_fk": {
+          "name": "jogos_equipa2_id_equipas_id_fk",
+          "tableFrom": "jogos",
+          "tableTo": "equipas",
+          "columnsFrom": [
+            "equipa2_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "jogo_unico_unique": {
+          "name": "jogo_unico_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "data_jogo",
+            "campeonato_id",
+            "equipa1_id",
+            "equipa2_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "equipas_diferentes_check": {
+          "name": "equipas_diferentes_check",
+          "value": "\"jogos\".\"equipa1_id\" <> \"jogos\".\"equipa2_id\""
+        },
+        "campos_golos_completos_check": {
+          "name": "campos_golos_completos_check",
+          "value": "\n        (\"jogos\".\"gtr1\" IS NULL) = (\"jogos\".\"gtr2\" IS NULL) AND\n        (\"jogos\".\"gtr1\" IS NULL) = (\"jogos\".\"gint1\" IS NULL) AND\n        (\"jogos\".\"gtr1\" IS NULL) = (\"jogos\".\"gint2\" IS NULL)"
+        },
+        "golos_validos_check": {
+          "name": "golos_validos_check",
+          "value": "\n        \"jogos\".\"gtr1\" >= 0 AND\n        \"jogos\".\"gtr2\" >= 0 AND\n        \"jogos\".\"gint1\" >= 0 AND\n        \"jogos\".\"gint2\" >= 0"
+        },
+        "progressao_golos_check": {
+          "name": "progressao_golos_check",
+          "value": "\n        (\"jogos\".\"gtr1\" IS NULL OR \"jogos\".\"gtr1\" >= \"jogos\".\"gint1\") AND \n        (\"jogos\".\"gtr2\" IS NULL OR \"jogos\".\"gtr2\" >= \"jogos\".\"gint2\")"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.paises": {
+      "name": "paises",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "pais": {
+          "name": "pais",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "paises_pais_unique": {
+          "name": "paises_pais_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "pais"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "pais_format_check": {
+          "name": "pais_format_check",
+          "value": "\"paises\".\"pais\" = lower(trim(\"paises\".\"pais\")) AND \"paises\".\"pais\" ~ '^[a-zà-ÿ]+( [a-zà-ÿ]+)*$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.utilizadores": {
+      "name": "utilizadores",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password": {
+          "name": "password",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'USER'"
+        },
+        "tentativas_falhadas": {
+          "name": "tentativas_falhadas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "bloqueado_ate": {
+          "name": "bloqueado_ate",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ultimo_login": {
+          "name": "ultimo_login",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "utilizadores_email_unique_idx": {
+          "name": "utilizadores_email_unique_idx",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "email_valido_check": {
+          "name": "email_valido_check",
+          "value": "\"utilizadores\".\"email\" ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$'"
+        },
+        "email_sem_espacos_check": {
+          "name": "email_sem_espacos_check",
+          "value": "position(' ' in \"utilizadores\".\"email\") = 0"
+        },
+        "nome_minimo_check": {
+          "name": "nome_minimo_check",
+          "value": "length(trim(\"utilizadores\".\"nome\")) >= 3"
+        },
+        "nome_limpo_check": {
+          "name": "nome_limpo_check",
+          "value": "\"utilizadores\".\"nome\" = trim(regexp_replace(\"utilizadores\".\"nome\", 's+', ' ', 'g'))"
+        },
+        "password_segura_check": {
+          "name": "password_segura_check",
+          "value": "length(\"utilizadores\".\"password\") >= 40"
+        },
+        "tentativas_positivas_check": {
+          "name": "tentativas_positivas_check",
+          "value": "\"utilizadores\".\"tentativas_falhadas\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.role": {
+      "name": "role",
+      "schema": "public",
+      "values": [
+        "ADMIN",
+        "USER"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

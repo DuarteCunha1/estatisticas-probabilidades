@@ -1,0 +1,463 @@
+.user-management-container {
+  max-width: 1400px;
+  width: 96%;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  border-bottom: 2px solid rgba(78, 52, 46, 0.08);
+  padding-bottom: 1.25rem;
+}
+
+.header-section h1 {
+  color: #4e342e;
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.subtitle {
+  color: #5d4037;
+  margin: 0.5rem 0 0 0;
+  font-size: 0.95rem;
+}
+
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  font-size: 0.95rem;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.alert-danger {
+  background-color: #ffebee;
+  color: #c62828;
+  border-left: 4px solid #e53935;
+}
+
+.alert-success {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+  border-left: 4px solid #4caf50;
+}
+
+.filter-card {
+  background-color: #fff3e0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid rgba(78, 52, 46, 0.05);
+  box-shadow: 0 4px 20px rgba(78, 52, 46, 0.04);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.filter-group label {
+  font-size: 0.85rem;
+  color: #4e342e;
+  font-weight: 600;
+}
+
+.req {
+  color: #c62828;
+}
+
+.form-control {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border-radius: 6px;
+  border: 1px solid rgba(78, 52, 46, 0.2);
+  background-color: white;
+  color: #3e2723;
+  outline: none;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+}
+
+.form-control:focus {
+  border-color: #ff9800;
+  box-shadow: 0 0 0 3px rgba(255, 152, 0, 0.15);
+}
+
+.form-control:disabled {
+  background-color: #efebe9;
+  color: #a1887f;
+  cursor: not-allowed;
+  border-color: rgba(78, 52, 46, 0.1);
+}
+
+.actions-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn {
+  padding: 0.75rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.btn-primary {
+  background-color: #ff9800;
+  color: white;
+  box-shadow: 0 2px 4px rgba(255, 152, 0, 0.2);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #f57c00;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(255, 152, 0, 0.3);
+}
+
+.btn:disabled {
+  background-color: #bcaaa4;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.mt-4 {
+  margin-top: 1.5rem;
+}
+
+.mt-5 {
+  margin-top: 2.5rem;
+}
+
+.mt-3 {
+  margin-top: 1rem;
+}
+
+.p-0 {
+  padding: 0 !important;
+}
+
+.p-2 {
+  padding: 0.5rem !important;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-left {
+  text-align: left;
+}
+
+/* US 2.4: Tabela de Comparação Integrada */
+.comparison-section {
+  animation: fadeIn 0.4s ease-out;
+}
+
+.comparison-card {
+  background-color: #fff3e0;
+  border-radius: 12px;
+  border: 1px solid rgba(78, 52, 46, 0.08);
+  box-shadow: 0 4px 15px rgba(78, 52, 46, 0.04);
+  overflow: hidden;
+}
+
+.table-comparacao {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.table-comparacao th,
+.table-comparacao td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid rgba(78, 52, 46, 0.06);
+}
+
+.table-comparacao th {
+  background-color: #efebe9;
+  color: #4e342e;
+  font-weight: 700;
+}
+
+.table-group-header td {
+  background-color: #f5f0eb;
+  color: #3e2723;
+  font-size: 0.95rem;
+  border-top: 1px solid rgba(78, 52, 46, 0.1);
+  border-bottom: 1px solid rgba(78, 52, 46, 0.1);
+}
+
+.highlight-modelo {
+  color: #1565c0;
+  font-weight: 700;
+}
+
+.highlight-casa {
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.highlight-fora {
+  color: #e65100;
+  font-weight: 600;
+}
+
+.row-discrepante {
+  background-color: #fff8e1;
+}
+
+.badge-discrepancia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 12px;
+  background-color: #ffe0b2;
+  color: #e65100;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid #ffb74d;
+}
+
+.badge-normal {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 12px;
+  background-color: #e8f5e9;
+  color: #2e7d32;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Secção de Estatísticas */
+.stats-section {
+  animation: fadeIn 0.4s ease-out;
+}
+
+.section-title {
+  font-size: 1.35rem;
+  color: #4e342e;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+
+.stats-tables-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 1.5rem;
+}
+
+.stats-card,
+.matrix-card {
+  background-color: #fff3e0;
+  border-radius: 12px;
+  border: 1px solid rgba(78, 52, 46, 0.08);
+  box-shadow: 0 4px 15px rgba(78, 52, 46, 0.04);
+  overflow: hidden;
+}
+
+.card-header {
+  background-color: #efebe9;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid rgba(78, 52, 46, 0.08);
+}
+
+.card-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #4e342e;
+  font-weight: 700;
+}
+
+.table-estatisticas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.table-estatisticas th,
+.table-estatisticas td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(78, 52, 46, 0.06);
+}
+
+.table-estatisticas th {
+  background-color: #f5f0eb;
+  color: #4e342e;
+  font-weight: 700;
+}
+
+.table-estatisticas tr:last-child td {
+  border-bottom: none;
+}
+
+.highlight-score {
+  color: #2e7d32;
+  font-weight: 700;
+}
+
+.highlight-conceded {
+  color: #c62828;
+  font-weight: 700;
+}
+
+/* Matrizes 6x10 */
+.matrix-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.periodo-selector {
+  display: flex;
+  gap: 0.5rem;
+  background-color: #efebe9;
+  padding: 0.3rem;
+  border-radius: 8px;
+}
+
+.btn-tab {
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #5d4037;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-tab.active {
+  background-color: #ff9800;
+  color: white;
+  box-shadow: 0 2px 5px rgba(255, 152, 0, 0.3);
+}
+
+.matrix-cards-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 1.5rem;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.table-matriz-6x10 {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.table-matriz-6x10 th,
+.table-matriz-6x10 td {
+  padding: 0.5rem 0.35rem;
+  border: 1px solid rgba(78, 52, 46, 0.1);
+  min-width: 28px;
+}
+
+.corner-header {
+  background-color: #d7ccc8;
+  color: #3e2723;
+  font-weight: 700;
+  font-size: 0.78rem;
+  text-align: left;
+  padding-left: 0.6rem !important;
+}
+
+.table-matriz-6x10 th {
+  background-color: #efebe9;
+  color: #4e342e;
+  font-weight: 700;
+}
+
+.row-header {
+  background-color: #efebe9;
+  color: #4e342e;
+  text-align: left;
+  padding-left: 0.6rem !important;
+  white-space: nowrap;
+}
+
+.info-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background-color: #ff9800;
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 700;
+  margin-left: 0.35rem;
+  cursor: help;
+  vertical-align: middle;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.info-badge:hover {
+  background-color: #f57c00;
+  transform: scale(1.2);
+}
+
+.matrix-cell {
+  background-color: white;
+  color: #a1887f;
+}
+
+.matrix-cell.has-val {
+  background-color: #ffe0b2;
+  color: #e65100;
+  font-weight: 700;
+}

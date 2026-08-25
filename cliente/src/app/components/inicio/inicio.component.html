@@ -1,0 +1,196 @@
+<div class="user-management-container" id="inicio-page">
+  <!-- Cabeçalho da Homepage -->
+  <div class="header-section">
+    <div>
+      <h1>Estatísticas & Classificações de Futebol</h1>
+      <p class="subtitle">
+        Consulte a tabela classificativa atualizada e o histórico de resultados por época, país e
+        campeonato.
+      </p>
+    </div>
+  </div>
+
+  <!-- Alertas de Erro -->
+  @if (errorMessage()) {
+    <div class="alert alert-danger">
+      <span class="alert-icon">⚠</span>
+      <span class="alert-message">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Barra de Filtros Sequenciais (US 4.5: Época -> País -> Campeonato) -->
+  <div class="filter-card">
+    <div class="filter-group">
+      <label for="filtroEpoca">Época</label>
+      <select
+        id="filtroEpoca"
+        [ngModel]="selectedEpocaId()"
+        (ngModelChange)="onEpocaChange($event)"
+        class="form-control"
+      >
+        <option [ngValue]="null">-- Todas as Épocas --</option>
+        @for (ep of epocasDisponiveis(); track ep.id) {
+          <option [value]="ep.id">{{ ep.epoca }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filtroPais">País</label>
+      <select
+        id="filtroPais"
+        [ngModel]="selectedPaisId()"
+        (ngModelChange)="onPaisChange($event)"
+        class="form-control"
+      >
+        <option [ngValue]="null">-- Selecionar País --</option>
+        @for (p of paisesFiltrados(); track p.id) {
+          <option [value]="p.id">{{ p.pais | titlecase }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filtroCampeonato">Campeonato</label>
+      <select
+        id="filtroCampeonato"
+        [ngModel]="selectedCampeonatoId()"
+        (ngModelChange)="onCampeonatoChange($event)"
+        class="form-control"
+      >
+        <option [ngValue]="null">-- Selecionar Campeonato --</option>
+        @for (c of campeonatosFiltrados(); track c.id) {
+          <option [value]="c.id">{{ c.campeonato | titlecase }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- Grelha Lado a Lado: Tabela Classificativa & Jogos Realizados -->
+  <div class="content-grid">
+    <!-- Seção 1: Tabela Classificativa Dinâmica -->
+    <div class="section-container">
+      <div class="section-header">
+        <h2>🏆 Tabela Classificativa</h2>
+      </div>
+
+      <div class="table-container">
+        @if (isLoadingClassificacao()) {
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>A carregar classificação...</p>
+          </div>
+        } @else {
+          <table class="premium-table" id="tabela-classificacao">
+            <thead>
+              <tr>
+                <th width="45" class="text-center">#</th>
+                <th>Equipa</th>
+                <th class="text-center">PTS</th>
+                <th class="text-center">J</th>
+                <th class="text-center">V</th>
+                <th class="text-center">E</th>
+                <th class="text-center">D</th>
+                <th class="text-center">GM</th>
+                <th class="text-center">GS</th>
+                <th class="text-center">DG</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of classificacao(); track item.team_name; let i = $index) {
+                <tr>
+                  <td class="text-center">
+                    <span class="pos-badge" [class.pos-top]="i < 3">{{ i + 1 }}</span>
+                  </td>
+                  <td class="team-name">
+                    <strong>{{ item.team_name | titlecase }}</strong>
+                  </td>
+                  <td class="text-center">
+                    <span class="pts-badge">{{ item.pontos }}</span>
+                  </td>
+                  <td class="text-center">{{ item.jogos }}</td>
+                  <td class="text-center">{{ item.vitorias }}</td>
+                  <td class="text-center">{{ item.empates }}</td>
+                  <td class="text-center">{{ item.derrotas }}</td>
+                  <td class="text-center">{{ item.golos_marcados }}</td>
+                  <td class="text-center">{{ item.golos_sofridos }}</td>
+                  <td class="text-center">
+                    <span
+                      class="diff-tag"
+                      [class.diff-pos]="item.golos_marcados - item.golos_sofridos > 0"
+                      [class.diff-neg]="item.golos_marcados - item.golos_sofridos < 0"
+                    >
+                      {{ item.golos_marcados - item.golos_sofridos > 0 ? '+' : ''
+                      }}{{ item.golos_marcados - item.golos_sofridos }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          @if (!isLoadingClassificacao() && classificacao().length === 0) {
+            <div class="empty-state">
+              Nenhuma classificação disponível para o campeonato selecionado.
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Seção 2: Listagem de Jogos Realizados -->
+    <div class="section-container">
+      <div class="section-header">
+        <h2>⚽ Resultados dos Jogos Realizados</h2>
+      </div>
+
+      <div class="table-container">
+        @if (isLoadingResultados()) {
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>A carregar resultados...</p>
+          </div>
+        } @else {
+          <table class="premium-table" id="tabela-resultados">
+            <thead>
+              <tr>
+                <th width="110">Data</th>
+                <th class="text-right">Equipa Casa</th>
+                <th class="text-center" width="130">Resultado</th>
+                <th class="text-left">Equipa Fora</th>
+                <th class="text-center" width="90">INT</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (jogo of resultados(); track jogo.id) {
+                <tr>
+                  <td>
+                    <span class="data-cell">{{ formatarDataExibicao(jogo.data_jogo) }}</span>
+                  </td>
+                  <td class="text-right team-name home-team">
+                    <strong>{{ jogo.equipa1?.equipa | titlecase }}</strong>
+                  </td>
+                  <td class="text-center score-cell">
+                    <span class="score-badge tr-score">{{ jogo.gtr1 }} - {{ jogo.gtr2 }}</span>
+                  </td>
+                  <td class="text-left team-name away-team">
+                    <strong>{{ jogo.equipa2?.equipa | titlecase }}</strong>
+                  </td>
+                  <td class="text-center score-cell">
+                    <span class="score-badge int-score">({{ jogo.gint1 }} - {{ jogo.gint2 }})</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          @if (!isLoadingResultados() && resultados().length === 0) {
+            <div class="empty-state">
+              Nenhum resultado registado para o campeonato e época selecionados.
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</div>

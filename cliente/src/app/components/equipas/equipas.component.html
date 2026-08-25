@@ -1,0 +1,411 @@
+<div class="user-management-container">
+  <!-- Cabeçalho -->
+  <div class="header-section">
+    <div>
+      <h1>Gestão de Equipas</h1>
+      <p class="subtitle">
+        Administre o registo de equipas e a respetiva associação aos campeonatos.
+      </p>
+    </div>
+    <div class="header-actions">
+      <button id="btn-open-import-modal" class="btn btn-secondary" (click)="openImportModal()">
+        <span>📋</span> Importar do Clipboard
+      </button>
+      <button id="btn-open-create-modal" class="btn btn-primary" (click)="openCreateModal()">
+        <span class="icon">+</span> Nova Equipa
+      </button>
+    </div>
+  </div>
+
+  <!-- Alertas de nível de página -->
+  @if (successMessage()) {
+    <div id="equipas-success" class="alert alert-success">
+      <span class="alert-icon">✓</span>
+      <span class="alert-message">{{ successMessage() }}</span>
+    </div>
+  }
+
+  @if (
+    errorMessage() &&
+    !isCreateModalOpen() &&
+    !isEditModalOpen() &&
+    !isDeleteModalOpen() &&
+    !isImportModalOpen()
+  ) {
+    <div id="equipas-error" class="alert alert-danger">
+      <span class="alert-icon">⚠</span>
+      <span class="alert-message">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Tabela de Equipas -->
+  <div class="table-container">
+    @if (isLoading() && equipas().length === 0) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>A carregar equipas...</p>
+      </div>
+    } @else {
+      <table class="premium-table">
+        <thead>
+          <tr>
+            <th class="th-equipas">Campeonato</th>
+            <th class="th-equipas">Equipa</th>
+            <th class="th-equipas">Estado</th>
+            <th class="th-actions">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (eq of equipas(); track eq.id) {
+            <tr>
+              <td>
+                <span class="badge badge-pais">
+                  {{ eq.campeonato?.pais_nome ? eq.campeonato?.pais_nome + ' - ' : ''
+                  }}{{ eq.campeonato?.campeonato }}
+                </span>
+              </td>
+              <td>
+                <span class="badge">{{ eq.equipa }}</span>
+              </td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge-ativo]="eq.ativo !== false"
+                  [class.badge-inativo]="eq.ativo === false"
+                >
+                  {{ eq.ativo !== false ? '● Ativo' : '○ Inativo' }}
+                </span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  <button class="btn btn-secondary btn-edit" (click)="openEditModal(eq)">
+                    Editar
+                  </button>
+                  <button class="btn btn-danger btn-delete" (click)="openDeleteModal(eq)">
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="empty-state">Nenhuma equipa registada no sistema.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <!-- Modal de Criação -->
+  @if (isCreateModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Registar Nova Equipa</h3>
+          <button class="btn-close" (click)="closeCreateModal()">&times;</button>
+        </div>
+
+        <form (ngSubmit)="onCreateSubmit()" #createForm="ngForm" class="modal-form">
+          <p class="subtitle" style="margin-bottom: 0.5rem">
+            Insira o nome da equipa e selecione o campeonato correspondente.
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-bottom: 0.5rem">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="createCampeonatoId">País - Campeonato</label>
+            <select
+              id="createCampeonatoId"
+              name="createCampeonatoId"
+              [(ngModel)]="createCampeonatoId"
+              required
+              class="form-control"
+            >
+              <option [ngValue]="null" disabled selected>-- Selecione um Campeonato --</option>
+              @for (c of campeonatosDisponiveis(); track c.id) {
+                <option [ngValue]="c.id">{{ getCampeonatoNomeFormatado(c) }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="createEquipaStr">Nome da Equipa</label>
+            <input
+              id="createEquipaStr"
+              type="text"
+              name="createEquipaStr"
+              [(ngModel)]="createEquipaStr"
+              required
+              placeholder="Ex: Benfica"
+              class="form-control"
+            />
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeCreateModal()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary">Guardar Equipa</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Edição -->
+  @if (isEditModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Editar Equipa #{{ equipaToEdit()?.id }}</h3>
+          <button class="btn-close" (click)="closeEditModal()">&times;</button>
+        </div>
+
+        <form (ngSubmit)="onEditSubmit()" #editForm="ngForm" class="modal-form">
+          <p class="subtitle" style="margin-bottom: 0.5rem">
+            Altere o nome da equipa ou a sua associação de campeonato.
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-bottom: 0.5rem">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="editCampeonatoId">País - Campeonato</label>
+            <select
+              id="editCampeonatoId"
+              name="editCampeonatoId"
+              [(ngModel)]="editCampeonatoId"
+              required
+              class="form-control"
+            >
+              <option [ngValue]="null" disabled>-- Selecione um Campeonato --</option>
+              @for (c of campeonatosDisponiveis(); track c.id) {
+                <option [ngValue]="c.id">{{ getCampeonatoNomeFormatado(c) }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="editEquipaStr">Nome da Equipa</label>
+            <input
+              id="editEquipaStr"
+              type="text"
+              name="editEquipaStr"
+              [(ngModel)]="editEquipaStr"
+              required
+              placeholder="Ex: Benfica"
+              class="form-control"
+            />
+          </div>
+
+          <div class="form-group checkbox-form-group">
+            <label for="editAtivo" class="checkbox-label">
+              <input
+                id="editAtivo"
+                type="checkbox"
+                name="editAtivo"
+                [(ngModel)]="editAtivo"
+                class="checkbox-custom"
+              />
+              <span>Equipa Ativa no Campeonato</span>
+            </label>
+            <p class="field-help">
+              Desmarque se a equipa tiver descido/subido de divisão ou deixado de competir neste
+              campeonato.
+            </p>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeEditModal()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary">Atualizar Equipa</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Confirmação de Eliminação -->
+  @if (isDeleteModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card modal-confirm">
+        <div class="modal-header">
+          <h3>Confirmar Eliminação</h3>
+          <button class="btn-close" (click)="closeDeleteModal()">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <p>
+            Tem a certeza de que deseja eliminar a equipa
+            <strong>{{ equipaToDelete()?.equipa }}</strong
+            >?
+          </p>
+          <p class="warning-text">
+            Atenção: Não é possível eliminar equipas que já possuam jogos associados.
+          </p>
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger" style="margin-top: 1rem; margin-bottom: 0">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ errorMessage() }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeDeleteModal()">
+            Cancelar
+          </button>
+          <button type="button" class="btn btn-danger" (click)="onConfirmDelete()">
+            Confirmar e Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Importação do Clipboard -->
+  @if (isImportModalOpen()) {
+    <div class="modal-overlay">
+      <div class="modal-card modal-import">
+        <div class="modal-header">
+          <h3>📋 Importar Equipas do Clipboard</h3>
+          <button class="btn-close" (click)="closeImportModal()">&times;</button>
+        </div>
+
+        <div class="modal-form">
+          <p class="subtitle" style="margin-bottom: 0.25rem">
+            Selecione o campeonato e escolha quais equipas do clipboard pretende registar.
+          </p>
+
+          @if (clipboardError()) {
+            <div class="alert alert-danger" style="margin-bottom: 0.5rem; white-space: pre-line">
+              <span class="alert-icon">⚠</span>
+              <span class="alert-message">{{ clipboardError() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label for="importCampeonatoId">País - Campeonato de Destino</label>
+            <select
+              id="importCampeonatoId"
+              name="importCampeonatoId"
+              [(ngModel)]="importCampeonatoId"
+              (ngModelChange)="onCampeonatoImportChange()"
+              required
+              class="form-control"
+            >
+              <option [ngValue]="null" disabled selected>-- Selecione um Campeonato --</option>
+              @for (c of campeonatosDisponiveis(); track c.id) {
+                <option [ngValue]="c.id">{{ getCampeonatoNomeFormatado(c) }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <div class="label-with-action">
+              <label for="textoManualImport">Conteúdo Copiado (ou Cole Manualmente)</label>
+              <button type="button" class="btn-link" (click)="lerClipboard()">
+                🔄 Ler Novamente do Clipboard
+              </button>
+            </div>
+            <textarea
+              id="textoManualImport"
+              name="textoManualImport"
+              [(ngModel)]="textoManualImport"
+              (ngModelChange)="onTextoManualChange()"
+              rows="3"
+              placeholder="Cole aqui a lista de equipas (separadas por linha ou vírgula)..."
+              class="form-control text-area-import"
+            ></textarea>
+          </div>
+
+          @if (equipasImportar().length > 0) {
+            <div class="import-selection-section">
+              <div class="selection-toolbar">
+                <div class="toolbar-buttons">
+                  <button type="button" class="btn-sm btn-secondary" (click)="toggleTodas(true)">
+                    Marcar Todas
+                  </button>
+                  <button type="button" class="btn-sm btn-secondary" (click)="toggleTodas(false)">
+                    Desmarcar Todas
+                  </button>
+                </div>
+                <span class="selection-count">
+                  <strong>{{ totalSelecionadas() }}</strong> de
+                  {{ equipasImportar().length }} selecionadas
+                </span>
+              </div>
+
+              <div class="equipas-list-scroll">
+                @for (item of equipasImportar(); track $index) {
+                  <div
+                    class="equipa-import-row"
+                    [class.row-disabled]="!item.selecionada"
+                    [class.row-exists]="item.jaExiste"
+                  >
+                    <input
+                      type="checkbox"
+                      [id]="'chk-import-' + $index"
+                      [(ngModel)]="item.selecionada"
+                      class="checkbox-custom"
+                    />
+                    <input
+                      type="text"
+                      [(ngModel)]="item.nome"
+                      (ngModelChange)="onCampeonatoImportChange()"
+                      class="form-control-sm"
+                      [placeholder]="'Nome da equipa ' + ($index + 1)"
+                    />
+                    @if (item.jaExiste) {
+                      <span
+                        class="badge badge-warning"
+                        title="Esta equipa já existe neste campeonato"
+                      >
+                        Já Existe
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="empty-import-notice">
+              Nenhuma equipa identificada no texto colado. Cole ou copie nomes de equipas em linhas
+              separadas.
+            </div>
+          }
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="closeImportModal()">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="!importCampeonatoId || totalSelecionadas() === 0 || isImporting()"
+              (click)="onConfirmImport()"
+            >
+              @if (isImporting()) {
+                A Importar...
+              } @else {
+                Importar {{ totalSelecionadas() }} Equipas
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

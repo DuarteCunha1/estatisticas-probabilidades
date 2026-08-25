@@ -1,0 +1,13 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.content {
+  flex: 1;
+  padding: 2rem;
+  background-color: #f5f5f5; /* Cinzento claro de fundo */
+  overflow-y: auto;
+}
